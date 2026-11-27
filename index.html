@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14532d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Golf">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<title>Golf Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brisk on-course tool, calm and legible in sunlight
+   IDEA: the scorecard and yardage book in your back pocket
+   PICTURE: the live hole strip, tee to flag, with every shot plotted
+   COLOUR and TYPE: course green band, white card, flag-yellow accent; Barlow Condensed numerals over Barlow
+   LAYOUT: green header band, hole strip and entry first, scorecard below; stats as tiles, bars and tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1710);--ink:light-dark(#0f2418,#e6f0e9);--mut:light-dark(#566a5d,#9db2a4);
+--g:light-dark(#14532d,#103d23);--g2:light-dark(#1d6b3c,#1d6b3c);--turf:light-dark(#e9f3ec,#11281b);--turf2:light-dark(#d3e8da,#18382a);
+--line:light-dark(#d4e2d8,#234030);--flag:#f5c518;--sand:light-dark(#e9d8a6,#6d5f35);--rough:light-dark(#9cc7a6,#2f5a3d);
+--pos:light-dark(#137a3c,#5fd38b);--neg:light-dark(#b3261e,#ff8b7e);--card:light-dark(#ffffff,#0f2018)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h2{font-size:28px;text-wrap:balance}h3{font-size:20px}
+.top{background:var(--g);color:#fff;padding:14px max(4vw,14px) 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 20px}
+.brand{font:700 30px/1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:10px;padding-bottom:12px}
+.brand svg{width:26px;height:30px}
+.who{font:500 15px Barlow,sans-serif;color:#cfe6d6;margin-left:4px}.who:empty{display:none}
+details.card summary{cursor:pointer;min-height:28px}
+.photo{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1.5px solid var(--line)}
+.photo>div{flex:1 1 260px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{height:84px;max-width:160px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
+table.imp td,table.imp th{text-align:center;padding:4px 4px}table.imp td:first-child,table.imp th:first-child{text-align:left}
+table.imp input,table.imp select{min-height:40px;padding:4px 6px;text-align:center}
+table.imp tr.miss td{background:light-dark(#fff6d6,#2d2a12)}table.imp tr.tot td{font-weight:700;background:var(--turf2)}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs a{color:#d7eadc;text-decoration:none;padding:10px 16px 12px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav.tabs a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+.note{max-width:1100px;margin:10px auto 0;padding:0 max(4vw,14px);color:var(--mut);font-size:14px}.note:empty{display:none}
+.note b{color:var(--neg)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--g2);border-color:var(--g2);color:#fff}
+.btn.acc{background:var(--flag);border-color:var(--flag);color:#1d1600}
+.btn.ghost{border-color:transparent;background:none;color:var(--mut)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;min-width:48px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.chip.on{background:var(--g2);border-color:var(--g2);color:#fff}
+.chip[data-lie=sand].on{background:#a4842c;border-color:#a4842c}.chip[data-lie=rough].on{background:#3f7d50;border-color:#3f7d50}
+.chip[data-lie=recovery].on{background:#7a4b2a;border-color:#7a4b2a}
+.clubs .chip{min-width:52px;padding:6px 8px}
+.panel{background:var(--turf);border-radius:16px;padding:18px}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.muted{color:var(--mut)}.small{font-size:14px}
+.err{color:var(--neg);font-size:14px;font-weight:600;min-height:20px}
+.scroll{overflow-x:auto;scrollbar-width:thin}
+.holes{display:flex;gap:6px;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.holes button{flex:none;width:52px;min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;line-height:1;padding:6px 0;scroll-snap-align:center}
+.holes button b{font:700 22px/1 "Barlow Condensed"}.holes button small{font-size:12px;color:var(--mut)}
+.holes button.on{background:var(--g);border-color:var(--g);color:#fff}.holes button.on small{color:#cfe6d6}
+.holes button.done{border-color:var(--g2)}
+.hhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:8px 0 10px}
+.hnum{font:700 64px/0.9 "Barlow Condensed";color:var(--g2)}
+.hmeta{font:600 22px/1.1 "Barlow Condensed"}
+.fig{position:relative;min-height:120px;border-radius:14px;background:var(--turf);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:16px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+ol.shots{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol.shots li{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
+.sn{font:700 22px/1 "Barlow Condensed";color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.sg{font:600 17px/1 "Barlow Condensed";white-space:nowrap}.sg.p{color:var(--pos)}.sg.n{color:var(--neg)}
+.x{width:36px;height:36px;border-radius:8px;border:0;background:none;color:var(--mut);font-size:20px}
+.pen{font-size:12px;background:var(--neg);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
+.dist{display:flex;align-items:center;gap:8px}.dist input{width:120px;font:600 22px/1 "Barlow Condensed"}
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ptabs .chip span{font:700 17px "Barlow Condensed";margin-left:6px;opacity:.85}
+.stepper{display:flex;align-items:center;gap:8px}.stepper b{font:700 32px/1 "Barlow Condensed";width:44px;text-align:center}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.sc td,.sc th{text-align:center;padding:4px 2px;min-width:32px}.sc td:first-child,.sc th:first-child{text-align:left;padding-left:6px;min-width:84px;position:sticky;left:0;background:var(--bg)}
+.sc .tot{font-weight:700;background:var(--turf)}
+.mk{display:inline-grid;place-items:center;width:28px;height:28px;font:600 17px/1 "Barlow Condensed";cursor:pointer;border:0;background:none;color:inherit;padding:0}
+.mk.b{border:1.5px solid var(--ink);border-radius:50%}.mk.e{border:1.5px solid var(--ink);border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.mk.o{border:1.5px solid var(--ink)}.mk.d{border:1.5px solid var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.mk.i{color:var(--mut);font-style:italic}
+.list{display:grid;gap:8px}
+.ritem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--turf);border-radius:14px;padding:12px 14px}
+.tile .v{font:700 clamp(30px,5vw,40px)/1 "Barlow Condensed"}.tile .l{font-size:14px;color:var(--mut)}
+.hero{background:var(--g);color:#fff}.hero .l{color:#cfe6d6}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 56px;gap:10px;align-items:center}
+.track{position:relative;height:22px;background:var(--turf);border-radius:6px}
+.track:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mut)}
+.track i{position:absolute;top:3px;bottom:3px;border-radius:4px}
+.track i.p{left:50%;background:var(--pos)}.track i.n{right:50%;background:var(--neg)}
+.bar .num{text-align:right;font-size:19px}
+.chart{min-height:220px;background:none}
+.dlgwrap{position:fixed;inset:0;background:rgba(5,20,10,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg{background:var(--bg);border-radius:16px;padding:20px;max-width:380px;width:100%}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.hgrid .card{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1.3fr);gap:6px;align-items:center;padding:6px 8px}
+.hgrid select,.hgrid input{min-height:40px;padding:4px 6px}
+.sec{margin-top:28px}
+.empty{padding:28px;text-align:center;border:2px dashed var(--line);border-radius:16px}
+@media(max-width:600px){.hnum{font-size:52px}.bar{grid-template-columns:86px minmax(0,1fr) 48px}nav.tabs{margin-left:0;width:100%}nav.tabs a{flex:1;justify-content:center;padding:8px}table{font-size:14px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
+@media(prefers-reduced-motion:no-preference){.holes button,.chip{transition:background .15s,border-color .15s}}
+
+.qpanel{margin-top:6px}.qgrid{display:grid;gap:14px;margin-bottom:10px}
+.qrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.ql{width:96px;font-weight:600;font-size:15px}
+.qb{min-width:56px;min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font:700 22px/1 "Barlow Condensed",sans-serif;padding:0 12px}
+.qb.on{background:var(--g2);border-color:var(--g2);color:#fff}
+.fwpad{display:flex;gap:6px}.grpad{display:grid;grid-template-columns:repeat(3,60px);gap:6px}.grpad .qb{min-width:0}
+.qsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;color:var(--mut)}.qsum b{color:var(--ink);font:600 18px "Barlow Condensed"}
+.sym{font-weight:700;color:var(--neg)}.sym.ok{color:var(--pos)}
+.fwsplit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.fwsplit div{display:grid;gap:2px;padding:10px 4px;border-radius:12px;background:var(--card)}.fwsplit .hit{background:var(--g2);color:#fff}
+.fwsplit b{font:700 30px/1 "Barlow Condensed"}.fwsplit small{font-size:13px;opacity:.8}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 4px;background:var(--line)}.split i.h{background:var(--g2)}.split i.m{background:var(--neg);opacity:.7}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:330px;margin:0 auto}
+.pc{display:grid;place-items:center;gap:2px;padding:10px 4px;border-radius:12px;background:var(--card);text-align:center}
+.pc b{font:700 26px/1 "Barlow Condensed"}.pc span{font-size:13px;color:var(--mut)}
+.pc.hit{background:var(--g2);color:#fff;border-radius:50%;aspect-ratio:1}.pc.hit span{color:#d7eadc}
+.tile small{font-size:12px}
+.hcp{margin-top:16px}.hchead{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+.hcv{font:700 clamp(44px,8vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--g2)}.hcv.sm{font-size:40px}
+.chcalc{display:grid;gap:6px}.hcp .fig.chart{min-height:160px;margin-top:12px}
+.ghin{margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line)}.ghrow{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;margin-bottom:8px}.ghin summary{cursor:pointer;min-height:32px}
+.demo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--flag);color:#1d1600;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:15px}.demo .btn{border-color:#1d1600;background:transparent;color:#1d1600}
+.top{padding-top:max(14px,env(safe-area-inset-top))}main{padding-bottom:max(60px,env(safe-area-inset-bottom))}
+.hero-photo{background:var(--g);color:#fff}.hero-photo h2{color:#fff}.hero-photo p{color:#d7eadc}.hero-photo .muted{color:#b9d6c2}
+.btn.big{min-height:56px;font-size:18px;padding:12px 22px;display:inline-flex;align-items:center}
+details.card>summary{cursor:pointer;min-height:36px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 26 30" aria-hidden="true"><line x1="5" y1="2" x2="5" y2="28" stroke="#fff" stroke-width="2.2"/><path d="M6 3 L23 8 L6 13Z" fill="#f5c518"/><ellipse cx="5" cy="28" rx="5" ry="1.6" fill="#cfe6d6"/></svg>Golf Tracker<span id="who" class="who"></span></div>
+  <nav class="tabs"><a href="#play" data-v="play">Rounds</a><a href="#stats" data-v="stats">Stats</a><a href="#team" data-v="team" id="teamtab" hidden>Team</a><a href="#courses" data-v="courses">Courses</a><a href="#settings" data-v="settings">Settings</a></nav>
+</header>
+<div id="note" class="note">Loading your rounds…</div>
+<main id="view"></main>
+<div id="dlg"></div>
+<script src="platform.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const LIES=[['tee','Tee'],['fairway','Fairway'],['rough','Rough'],['sand','Sand'],['recovery','Trouble'],['green','Green']];
+const LIEC={tee:'#5b6d61',fairway:'#2e9a55',rough:'#3f7d50',sand:'#c9a640',recovery:'#7a4b2a',green:'#1d6b3c'};
+const CLUBS=['Dr','3W','5W','7W','Hy','3i','4i','5i','6i','7i','8i','9i','PW','GW','SW','LW','Putter'];
+const CATS=[['ott','Off the tee'],['app','Approach'],['arg','Around green'],['putt','Putting']];
+/* Expected strokes to hole out, PGA Tour baseline (Broadie). Yards; green in feet. */
+const B={
+tee:[[100,2.92],[120,2.99],[140,2.97],[160,2.99],[180,3.05],[200,3.12],[220,3.17],[240,3.25],[260,3.45],[280,3.65],[300,3.71],[320,3.79],[340,3.86],[360,3.92],[380,3.96],[400,3.99],[420,4.02],[440,4.08],[460,4.17],[480,4.28],[500,4.41],[520,4.54],[540,4.65],[560,4.74],[580,4.79],[600,4.82]],
+fairway:[[5,2.05],[10,2.18],[20,2.40],[30,2.52],[40,2.60],[60,2.70],[80,2.75],[100,2.80],[120,2.85],[140,2.91],[160,2.98],[180,3.08],[200,3.19],[220,3.32],[240,3.45],[260,3.58],[280,3.69],[300,3.78]],
+rough:[[5,2.20],[10,2.34],[20,2.59],[30,2.70],[40,2.78],[60,2.91],[80,2.96],[100,3.02],[120,3.08],[140,3.15],[160,3.23],[180,3.31],[200,3.42],[220,3.53],[240,3.64],[260,3.74],[280,3.83],[300,3.90]],
+sand:[[5,2.35],[10,2.43],[20,2.53],[30,2.66],[40,2.82],[60,3.15],[80,3.24],[100,3.23],[120,3.21],[140,3.22],[160,3.28],[180,3.40],[200,3.55],[220,3.70],[240,3.84],[260,3.93],[280,4.00],[300,4.04]],
+recovery:[[10,2.90],[30,3.15],[60,3.45],[100,3.80],[150,3.80],[200,3.87],[250,4.00],[300,4.20]],
+green:[[1,1.0],[2,1.01],[3,1.04],[4,1.13],[5,1.23],[6,1.34],[7,1.42],[8,1.50],[9,1.56],[10,1.61],[15,1.78],[20,1.87],[30,1.98],[40,2.06],[50,2.14],[60,2.21],[90,2.40]]};
+function E(lie,d){const t=B[lie==='tee'&&d<100?'fairway':lie]||B.fairway;d=+d||0;
+  if(d<=t[0][0])return t[0][1];
+  for(let i=1;i<t.length;i++)if(d<=t[i][0]){const[a,b]=t[i-1],[c,e]=t[i];return b+(e-b)*(d-a)/(c-a)}
+  const[a,b]=t[t.length-2],[c,e]=t[t.length-1];return Math.min(6,e+(e-b)*(d-c)/(c-a))}
+const yd=s=>s.lie==='green'?(+s.d||0)/3:(+s.d||0);
+const sum=(a,f=x=>x)=>a.reduce((t,x)=>t+(f(x)||0),0);
+const avg=a=>a.length?sum(a)/a.length:null;
+const fmt=(v,n=1)=>v==null||isNaN(v)?'–':(+v).toFixed(n);
+const fsg=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+v.toFixed(2);
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+const tp=v=>v==null?'–':v===0?'E':(v>0?'+':'')+v;
+
+/* ---- state ---- */
+const S={uid:null,coach:false,me:'',names:{},adocs:{},athletes:[],rounds:{},courses:[],view:'play',rid:null,hole:1,
+ form:{lie:null,d:'',club:null,pen:0},err:'',quick:null,nr:{cid:'',date:today(),mode:'quick'},ec:null,sp:'',sn:0,hcc:'',gh:null,dlg:null,ro:false,noid:false};
+try{S.rid=localStorage.getItem('gt.rid')}catch(e){}
+let db=null,user=null;
+const TEAM=false; /* coach and team features: switched off for the individual version */
+const roundsOf=a=>S.demo&&a===S.uid?S.demo.rounds:S.rounds[a]||[];
+const curRound=()=>roundsOf(S.uid).find(r=>r.id===S.rid);
+function nameOf(a){const d=S.adocs[a];if(d&&d.sample)return d.label||'Sample player';if(a===S.uid)return S.me||'You';return S.names[a]||'Team member'}
+
+/* ---- hole analysis ---- */
+const num=v=>v===null||v===undefined||v===''||!isFinite(+v)?null:+v;
+const tri=v=>v===true||v==='y'?true:v===false||v==='n'?false:null;
+const FW={hit:'✓',L:'←',R:'→',X:'✗'},GR={hit:'✓',O:'↑',S:'↓',L:'←',R:'→',X:'✗'};
+const GRN={hit:'Hit',O:'Long',S:'Short',L:'Left',R:'Right',X:'Missed'};
+const fwOf=(v,fir)=>v&&FW[v]?v:tri(fir)===true?'hit':tri(fir)===false?'X':null;
+const grOf=(v,gir)=>v&&GR[v]?v:tri(gir)===true?'hit':tri(gir)===false?'X':null;
+function hole(h,par,yds){
+  if(!h)return null;
+  if(h.q){const q=h.q,score=+q.score,putts=num(q.putts),fp=num(q.fp),fw=par>=4?fwOf(q.fw,q.fir):null,gr=grOf(q.gr,q.gir);
+    const r={score,putts,pen:num(q.pen),fdir:fw,gdir:gr,fir:fw?fw==='hit':null,gir:gr?gr==='hit':null,fp,done:true,quick:true};
+    if(r.gir!=null)r.scr=!r.gir&&score<=par;
+    if(r.gir===false&&tri(q.ud)!=null){r.ud=tri(q.ud);r.sand=!!q.sand}
+    if(putts!=null){if(putts===0)r.sgp=0;else if(fp>0)r.sgp=E('green',fp)-putts;
+      const end=putts===0?0:fp>0?E('green',fp):null;if(yds>0&&end!=null)r.sgt=E('tee',yds)-end-(score-putts)}
+    return r}
+  const sh=h.shots||[];if(!sh.length)return null;
+  const pen=sum(sh,s=>+s.pen),score=sh.length+pen,putts=sh.filter(s=>s.lie==='green').length;
+  const r={score,putts,pen,done:!!h.holed,shots:sh,sg:{ott:0,app:0,arg:0,putt:0},sgs:[]};
+  const gi=sh.findIndex(s=>s.lie==='green');if(gi>=0)r.fp=+sh[gi].d;
+  if(par>=4&&sh.length>1){r.fir=!sh[0].pen&&(sh[1].lie==='fairway'||sh[1].lie==='green');r.fdir=FW[h.fw]?h.fw:r.fir?'hit':'X';if(h.fw&&FW[h.fw])r.fir=h.fw==='hit';
+    if(!sh[0].pen&&sh[0].lie==='tee'&&(sh[1].lie==='fairway'||sh[1].lie==='rough'))r.drive=sh[0].d-sh[1].d}
+  if(r.done){const reach=gi<0?score-1:gi+sum(sh.slice(0,gi),s=>+s.pen);
+    r.gir=reach<=par-2;r.scr=!r.gir&&score<=par;r.gdir=GR[h.gr]?h.gr:r.gir?'hit':'X';
+    if(!r.gir){const j=sh.findIndex((s,k)=>k>0&&s.lie!=='green'&&s.lie!=='tee'&&yd(s)<=50);
+      if(j>0&&(gi<0||j<gi)){r.ud=(sh.length-j)+sum(sh.slice(j),s=>+s.pen)<=2;r.sand=sh[j].lie==='sand'}}}
+  sh.forEach((s,i)=>{let end;
+    if(i<sh.length-1)end=E(sh[i+1].lie,sh[i+1].d);else if(r.done)end=0;else{r.sgs.push(null);return}
+    const v=E(s.lie,s.d)-end-1-(+s.pen||0);
+    const c=s.lie==='green'?'putt':(s.lie==='tee'&&par>=4)?'ott':(yd(s)<=30?'arg':'app');
+    r.sg[c]+=v;r.sgs.push({v,c});});
+  if(r.done){r.sgp=r.sg.putt;r.sgt=r.sg.ott+r.sg.app+r.sg.arg}
+  return r;}
+function roundRes(r){
+  const card=r.card||{},hs=r.holes.map((H,i)=>hole(card[i+1],H.par,H.yds));
+  const done=hs.filter(x=>x&&x.done),complete=hs.length&&done.length===hs.length;
+  const tot=sum(done,x=>x.score),par=sum(r.holes.filter((H,i)=>hs[i]&&hs[i].done),H=>H.par);
+  return{hs,complete,tot,toPar:done.length?tot-par:null,played:done.length};}
+
+/* ---- writes: one at a time per doc, latest wins ---- */
+const pend={},busy={};
+async function put(path,data){
+  if(!db)return;pend[path]=data;if(busy[path])return;busy[path]=1;
+  while(pend[path]!==undefined){const d=pend[path];delete pend[path];
+    try{d===null?await db.doc(path).delete():await db.doc(path).set(d)}catch(e){writeFail(e)}}
+  busy[path]=0;}
+function writeFail(e){
+  if(e&&e.code==='invalid_argument'){S.ro=true;note('Your access lets you view but not save rounds. Ask the tracker’s owner to share it with you as a Contributor.')}
+  else if(e&&e.code==='quota_exceeded')note('Storage is full. Delete some old rounds to keep saving.');
+  else note('A change could not be saved. Check your connection and try again.');render();}
+function note(t){$('#note').textContent=t}
+const rpath=(a,id)=>`athletes/${a}/rounds/${id}`;
+function saveRound(r,fn){const c=JSON.parse(JSON.stringify(r));if(fn)fn(c);
+  const a=roundsOf(S.uid),i=a.findIndex(x=>x.id===c.id);if(i<0)a.push(c);else a[i]=c;S.rounds[S.uid]=a;
+  const{id,...body}=c;put(rpath(S.uid,id),body)}
+function saveCourse(c){const i=S.courses.findIndex(x=>x.id===c.id);if(i<0)S.courses.push(c);else S.courses[i]=c;const{id,...b}=c;put('courses/'+id,b)}
+
+/* ---- shot entry ---- */
+function curHole(){const r=curRound();if(!r)return null;const H=r.holes[S.hole-1],h=(r.card||{})[S.hole];return{r,H,h,res:hole(h,H.par,H.yds)}}
+function resetForm(){const x=curHole();S.err='';S.quick=null;
+  const n=x&&x.h&&x.h.shots?x.h.shots.length:0;
+  if(x&&x.r.mode==='quick'&&!n&&!(x.res&&x.res.done))S.quick=qDefault(x.H);
+  S.form=n?{lie:null,d:'',club:null,pen:0}:{lie:'tee',d:x?String(x.H.yds||''):'',club:null,pen:0};}
+const qDefault=H=>({score:H.par,putts:null,fp:'',fw:null,gr:null,ud:null,sand:false,pen:0});
+function editHole(fn){const x=curHole();saveRound(x.r,r=>{r.card=r.card||{};fn(r.card)})}
+function addShot(holed){const x=curHole();if(!x)return;const f=S.form;const d=parseFloat(f.d);
+  if(!f.lie){S.err='Pick where the ball is.';return render()}
+  if(!(d>0)){S.err=f.lie==='green'?'Enter the putt length in feet.':'Enter the yards to the pin.';return render()}
+  const shot={lie:f.lie,d:Math.round(d*10)/10,club:f.club||'',pen:f.pen?1:0};
+  editHole(c=>{const h=c[S.hole]||{shots:[]};delete h.q;h.shots=(h.shots||[]).concat([shot]);h.holed=!!holed;c[S.hole]=h});
+  if(holed)advance();else resetForm();render()}
+function advance(){const r=curRound();if(S.hole<r.holes.length)S.hole++;resetForm()}
+
+/* ---- views: my rounds ---- */
+function vPlay(){const r=curRound();return r?vRound(r):vStart()}
+function vStart(){
+  const cs=S.courses,nr=S.nr;if(!cs.some(c=>c.id===nr.cid))nr.cid=cs[0]?cs[0].id:'';
+  const rounds=[...roundsOf(S.uid)].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+  const byHand=!cs.length?`<p>Add the course you played first, from a scorecard photo or by typing it in, or start from a standard par 72.</p>
+   <div class="row"><a class="btn" href="#courses" style="text-decoration:none;display:inline-flex;align-items:center">Add a course</a><button class="btn" data-a="quickCourse">Use a standard par 72</button></div>`:
+  `<div class="row" style="margin:12px 0;align-items:flex-end">
+   <label class="f">Course<select data-f="nr.cid">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===nr.cid?' selected':''}>${esc(c.name)}${c.tees?' · '+esc(c.tees):''}</option>`).join('')}</select></label>
+   <label class="f">Date<input type="date" data-f="nr.date" value="${esc(nr.date)}"></label>
+   <div class="f small muted" style="display:grid;gap:4px">Tracking<div class="chips"><button class="chip${nr.mode!=='shots'?' on':''}" data-a="nrmode" data-v="quick">Quick stats</button><button class="chip${nr.mode==='shots'?' on':''}" data-a="nrmode" data-v="shots">Shot by shot</button></div></div>
+   <button class="btn pri" data-a="startRound" style="min-width:140px">Start</button></div>
+   <p class="small muted" style="margin:0">${nr.mode==='shots'?'Every shot: lie, distance and club. Gives full strokes gained and club distances.':'About five taps a hole: score, fairway and green with miss direction, putts, first-putt distance, up and down, penalties.'}</p>`;
+  return `${S.ro?'':`<section class="panel hero-photo"><h2>Add a round from your scorecard</h2>
+   <p>After the round, take a photo of your filled-in card. Scores, putts, fairway and green arrows, first-putt distances, up and downs and penalties are read for you to check before saving.</p>
+   <label class="btn acc big">Take or choose a photo<input type="file" accept="image/*" multiple hidden data-imp="round"></label>
+   <p class="small muted" style="margin:10px 0 0">Tip: lay the card flat in good light and fill the frame. Add the back of the card as a second photo if needed.</p></section>
+  <details class="card sec"${cs.length&&!rounds.length?'':''}><summary><b>Enter a round by hand</b> <span class="muted small">or keep score hole by hole on the course</span></summary><div style="margin-top:8px">${byHand}</div></details>`}
+  <section class="sec"><h3 style="margin-bottom:10px">Your rounds</h3>
+  ${rounds.length?`<div class="list">${rounds.map(r=>{const x=roundRes(r);
+    return`<div class="card ritem"><div><div><b>${esc(r.courseName)}</b> <span class="muted">${esc(r.date)}</span></div><div class="small">${x.played?`<b>${x.tot}</b> (${tp(x.toPar)})${x.complete?'':' · thru '+x.played}`:'Not started'}</div></div>
+    <div class="row"><button class="btn sm" data-a="open" data-v="${esc(r.id)}">Open</button>${S.ro?'':`<button class="btn sm ghost" data-a="askDelRound" data-v="${esc(r.id)}">Delete</button>`}</div></div>`}).join('')}</div>`
+  :`<div class="empty muted">Your rounds will be listed here once you tee off.${S.uid?'<div style="margin-top:12px"><button class="btn" data-a="demoOn">See it with sample data</button></div>':''}</div>`}</section>`}
+
+function qPanel(H){const q=S.quick,missG=q.gr&&q.gr!=='hit';
+  const big=(k,v,l,aria)=>`<button class="qb${q[k]===v?' on':''}" data-a="qset" data-v="${k}:${v}" aria-label="${aria}">${l}</button>`;
+  return`<div class="qgrid"><div class="qrow"><span class="ql">Score</span><div class="stepper"><button class="btn" data-a="qstep" data-v="score:-1" aria-label="Lower score">−</button><b>${q.score}</b><button class="btn" data-a="qstep" data-v="score:1" aria-label="Higher score">+</button></div><span class="muted small">${scoreName(q.score-H.par)}</span></div>
+   ${H.par>=4?`<div class="qrow"><span class="ql">Fairway</span><div class="fwpad">${big('fw','L','←','Missed left')}${big('fw','hit','✓','Hit fairway')}${big('fw','R','→','Missed right')}</div></div>`:''}
+   <div class="qrow"><span class="ql">Green</span><div class="grpad"><span></span>${big('gr','O','↑','Missed long')}<span></span>${big('gr','L','←','Missed left')}${big('gr','hit','✓','Hit green')}${big('gr','R','→','Missed right')}<span></span>${big('gr','S','↓','Missed short')}<span></span></div></div>
+   ${missG?`<div class="qrow"><span class="ql">Up and down</span><div class="chips">${big('ud','y','Yes','Up and down made')}${big('ud','n','No','Up and down missed')}<button class="chip${q.sand?' on':''}" data-a="qset" data-v="sand:1">From a bunker</button></div></div>`:''}
+   <div class="qrow"><span class="ql">Putts</span><div class="chips">${[0,1,2,3,4].map(n=>`<button class="qb${q.putts===n?' on':''}" data-a="qset" data-v="putts:${n}">${n}${n===4?'+':''}</button>`).join('')}</div></div>
+   ${q.putts?`<div class="qrow"><span class="ql">First putt</span><div class="dist"><input id="qfp" type="number" inputmode="numeric" min="1" placeholder="15" data-f="quick.fp" value="${esc(q.fp)}" aria-label="First putt distance in feet"><span class="muted">feet</span></div></div>`:''}
+   <div class="qrow"><span class="ql">Penalties</span><div class="stepper"><button class="btn" data-a="qstep" data-v="pen:-1" aria-label="Fewer penalties">−</button><b>${q.pen}</b><button class="btn" data-a="qstep" data-v="pen:1" aria-label="More penalties">+</button></div></div></div>
+   <div class="err">${esc(S.err)}</div>
+   <div class="row"><button class="btn pri" data-a="saveQuick">Save hole</button><button class="btn ghost" data-a="quickOff">Log shot by shot instead</button></div>`}
+function vRound(r){
+  if(S.hole>r.holes.length)S.hole=1;
+  const x=curHole(),H=x.H,res=x.res,sh=(x.h&&x.h.shots)||[];
+  const f=S.form,green=f.lie==='green',card=r.card||{};
+  const holeBtns=r.holes.map((h,i)=>{const n=i+1,me=hole(card[n],h.par);
+    return`<button class="${n===S.hole?'on':''}${me&&me.done?' done':''}" data-a="hole" data-v="${n}" aria-label="Hole ${n}"><b>${me&&me.done?me.score:n}</b><small>${me&&me.done?'#'+n:'Par '+h.par}</small></button>`}).join('');
+  const rows=sh.map((s,i)=>{const g=res&&res.sgs[i];
+    return`<li><span class="sn">${i+1}</span><span><span class="dot" style="background:${LIEC[s.lie]}"></span>${esc((LIES.find(l=>l[0]===s.lie)||[0,s.lie])[1])} · ${fmt(s.d,0)} ${s.lie==='green'?'ft':'yd'}${s.club?' · '+esc(s.club):''}${s.pen?'<span class="pen">+1</span>':''}</span>
+    <span class="sg ${g?(g.v>=0?'p':'n'):''}" title="Strokes gained">${g?fsg(g.v):''}</span>${S.ro?'<span></span>':`<button class="x" data-a="delShot" data-v="${i}" aria-label="Delete shot ${i+1}">×</button>`}</li>`}).join('');
+  let entry;
+  if(S.ro)entry=`<p class="muted">View only.</p>`;
+  else if(S.quick)entry=qPanel(H);
+  else if(res&&res.done&&res.quick)entry=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="hmeta">${res.score} · ${scoreName(res.score-H.par)}</div>
+    <div class="qsum">${H.par>=4?`<span>Fairway <b>${res.fdir?FW[res.fdir]:'–'}</b></span>`:''}<span>Green <b>${res.gdir?GR[res.gdir]:'–'}</b></span><span>Putts <b>${res.putts??'–'}</b></span>${res.fp?`<span>First putt <b>${res.fp} ft</b></span>`:''}${res.ud!=null?`<span>Up and down <b>${res.ud?'Yes':'No'}</b>${res.sand?' (bunker)':''}</span>`:''}${res.pen?`<span>Penalties <b>${res.pen}</b></span>`:''}</div></div>
+    <div class="row"><button class="btn" data-a="editQuick">Edit hole</button>${S.hole<r.holes.length?'<button class="btn pri" data-a="hole" data-v="'+(S.hole+1)+'">Next hole</button>':''}</div></div>`;
+  else if(res&&res.done)entry=`<div class="row" style="justify-content:space-between"><div><div class="hmeta">Holed out in ${res.score}</div><div class="muted">${scoreName(res.score-H.par)}${res.putts!=null?' · '+res.putts+' putts':''}${res.ud!=null?' · up and down '+(res.ud?'made':'missed'):''}</div></div>
+    <div class="row"><button class="btn" data-a="reopen">Reopen hole</button>${S.hole<r.holes.length?'<button class="btn pri" data-a="hole" data-v="'+(S.hole+1)+'">Next hole</button>':''}</div></div>
+    ${(H.par>=4&&res.fir===false)||res.gir===false?`<p class="small muted" style="margin:14px 0 6px">Which way did you miss? Optional, for your miss patterns.</p>
+    ${H.par>=4&&res.fir===false?`<div class="row" style="gap:6px;margin-bottom:8px"><span class="small" style="width:70px">Fairway</span>${['L','R'].map(k=>`<button class="chip${x.h.fw===k?' on':''}" data-a="hmiss" data-v="fw:${k}" aria-label="Missed ${k==='L'?'left':'right'}">${FW[k]}</button>`).join('')}</div>`:''}
+    ${res.gir===false?`<div class="row" style="gap:6px"><span class="small" style="width:70px">Green</span>${['S','O','L','R'].map(k=>`<button class="chip${x.h.gr===k?' on':''}" data-a="hmiss" data-v="gr:${k}" aria-label="Missed ${GRN[k]}">${GR[k]} ${GRN[k]}</button>`).join('')}</div>`:''}`:''}`;
+  else entry=`<h3>Shot ${sh.length+1}: where's the ball?</h3>
+    <div class="chips" style="margin:10px 0">${LIES.map(([k,l])=>`<button class="chip${f.lie===k?' on':''}" data-a="lie" data-lie="${k}" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="dist"><input id="dist" type="number" inputmode="decimal" min="0" step="1" placeholder="${green?'18':'150'}" data-f="form.d" value="${esc(f.d)}" aria-label="Distance to pin"><span class="muted">${green?'feet to the hole':'yards to the pin'}</span></div>
+    <div class="small muted" style="margin:12px 0 6px">Club</div>
+    <div class="chips clubs">${CLUBS.map(c=>`<button class="chip${f.club===c?' on':''}" data-a="club" data-v="${c}">${c}</button>`).join('')}</div>
+    <label class="row small" style="margin:12px 0;gap:8px;cursor:pointer"><input type="checkbox" data-a="pen" ${f.pen?'checked':''} style="width:22px;min-height:22px"> Penalty stroke after this shot (OB, water, unplayable)</label>
+    <div class="err">${esc(S.err)}</div>
+    <div class="row"><button class="btn pri" data-a="save">Save shot</button><button class="btn acc" data-a="holed">Holed it</button>
+    ${sh.length?'<button class="btn ghost" data-a="lastIn">Last shot went in</button>':''}<button class="btn ghost" data-a="quickOn">Quick stats instead</button></div>`;
+  return`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2>${esc(r.courseName)}</h2><div class="muted small">${esc(r.date)}${r.tees?' · '+esc(r.tees):''}</div></div>
+   <button class="btn sm" data-a="close">All rounds</button></div>
+  <div class="holes scroll" id="holestrip">${holeBtns}</div>
+  <div class="hhead"><span class="hnum">${S.hole}</span><div><div class="hmeta">Par ${H.par}${H.yds?' · '+H.yds+' yds':''}</div><div class="muted small">${res?`${res.score} so far${res.sgs&&res.sgs.some(Boolean)?' · SG '+fsg(sum(res.sgs.filter(Boolean),g=>g.v)):''}`:'No shots yet'}</div></div>
+   <div class="row" style="margin-left:auto"><button class="btn sm" data-a="hole" data-v="${Math.max(1,S.hole-1)}" aria-label="Previous hole">‹ Prev</button><button class="btn sm" data-a="hole" data-v="${Math.min(r.holes.length,S.hole+1)}" aria-label="Next hole">Next ›</button></div></div>
+  ${S.quick||(res&&res.quick)?`<div class="panel qpanel">${entry}</div>`:`<div class="fig" id="holefig" role="img" aria-label="Shots on this hole from tee to pin"><svg></svg></div>
+  <div class="grid2"><div class="panel">${entry}</div>
+   <div>${rows?`<ol class="shots">${rows}</ol>`:`<p class="muted">Log each shot from where it's played: the lie, the distance left, and the club. Strokes gained fills in as you go.</p>`}</div></div>`}
+  <section class="sec"><h3 style="margin-bottom:8px">Scorecard</h3>${scorecard(r,true)}</section>`}
+function scoreName(d){return{'-3':'Albatross','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Double bogey'}[d]||(d>0?'+'+d:d)}
+function mk(res,par,n,jump){if(!res)return'';const d=res.score-par;
+  const c=!res.done?'i':d<=-2?'e':d===-1?'b':d===1?'o':d>=2?'d':'';
+  return jump?`<button class="mk ${c}" data-a="hole" data-v="${n}" aria-label="Hole ${n}">${res.score}</button>`:`<span class="mk ${c}">${res.score}</span>`}
+function scorecard(r,jump){const n=r.holes.length,nine=n>9,x=roundRes(r);
+  const seg=(a,b)=>r.holes.slice(a,b),sub=(a,b,f)=>sum(x.hs.slice(a,b),f)||'';
+  const rows=[['Hole',(h,i)=>i+1,null,'th'],['Par',h=>h.par,(a,b)=>sum(seg(a,b),h=>h.par)],['Score',(h,i)=>mk(x.hs[i],h.par,i+1,jump),(a,b)=>sub(a,b,h=>h&&h.score)],['Putts',(h,i)=>x.hs[i]&&x.hs[i].putts!=null?x.hs[i].putts:'',(a,b)=>sub(a,b,h=>h&&h.putts)],
+    ['Fairway',(h,i)=>x.hs[i]&&x.hs[i].fdir?`<span class="sym ${x.hs[i].fdir==='hit'?'ok':''}">${FW[x.hs[i].fdir]}</span>`:'',(a,b)=>{const hs=x.hs.slice(a,b).filter(h=>h&&h.fdir);return hs.length?hs.filter(h=>h.fdir==='hit').length+'/'+hs.length:''}],
+    ['Green',(h,i)=>x.hs[i]&&x.hs[i].gdir?`<span class="sym ${x.hs[i].gdir==='hit'?'ok':''}">${GR[x.hs[i].gdir]}</span>`:'',(a,b)=>{const hs=x.hs.slice(a,b).filter(h=>h&&h.gdir);return hs.length?hs.filter(h=>h.gdir==='hit').length+'/'+hs.length:''}]];
+  const body=rows.map(([l,f,t,tag],ri)=>{const T=tag||'td',c=[`<${T}>${l}</${T}>`];
+    r.holes.forEach((h,i)=>{c.push(`<${T}>${f(h,i)}</${T}>`);if(nine&&i===8)c.push(`<${T} class="tot">${t?t(0,9):'Out'}</${T}>`)});
+    if(nine)c.push(`<${T} class="tot">${t?t(9,n):'In'}</${T}>`);
+    c.push(`<${T} class="tot">${t?t(0,n):'Tot'}</${T}>`);if(ri===2)c.push(`<td>${tp(x.toPar)}</td>`);else c.push(`<${T}>${ri===0?'±':''}</${T}>`);
+    return`<tr>${c.join('')}</tr>`});
+  return`<div class="scroll"><table class="sc"><thead>${body[0]}</thead><tbody>${body.slice(1).join('')}</tbody></table></div>`}
+
+/* ---- stats ---- */
+function agg(aid){
+  let rs=[...roundsOf(aid)].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(S.sn)rs=rs.slice(-S.sn);
+  const A={rounds:0,last:'',full:[],holes:0,fw:{n:0,hit:0,L:0,R:0,X:0},gr:{n:0,hit:0,O:0,S:0,L:0,R:0,X:0},
+   putts:[0,0],pGIR:[0,0],one:0,three:0,prox:[],ud:[0,0],sand:[0,0],scr:[0,0],pen:0,penH:0,birdies:0,dbl:0,
+   sgP:[0,0],sgT:[0,0],sgH:0,sg:{ott:0,app:0,arg:0,putt:0},drives:[],clubs:{},
+   fpb:[[0,3],[3,6],[6,10],[10,20],[20,40],[40,999]].map(b=>({b,n:0,m:0,t:0})),trend:[],par3:[],par4:[],par5:[]};
+  rs.forEach(r=>{const x=roundRes(r);if(!x.played)return;A.rounds++;A.last=r.date||A.last;
+    if(x.complete){A.trend.push({date:r.date,toPar:x.toPar,tot:x.tot,n:r.holes.length});if(r.holes.length===18)A.full.push(x.tot)}
+    x.hs.forEach((h,i)=>{if(!h||!h.done)return;const par=r.holes[i].par,d=h.score-par;A.holes++;A['par'+par]&&A['par'+par].push(d);
+      if(d<0)A.birdies++;if(d>=2)A.dbl++;
+      if(h.putts!=null){A.putts[0]+=h.putts;A.putts[1]++;if(h.putts===1)A.one++;if(h.putts>=3)A.three++;
+        if(h.gir){A.pGIR[0]+=h.putts;A.pGIR[1]++}
+        if(h.fp>0&&h.putts>=1){const B=A.fpb.find(p=>h.fp>p.b[0]&&h.fp<=p.b[1]);if(B){B.n++;if(h.putts===1)B.m++;if(h.putts>=3)B.t++}}}
+      if(h.gir&&h.fp>0)A.prox.push(h.fp);
+      if(h.pen!=null){A.pen+=h.pen;A.penH++}
+      if(h.fdir){A.fw.n++;A.fw[h.fdir]++}
+      if(h.gdir){A.gr.n++;A.gr[h.gdir]++}
+      if(h.gir===false){A.scr[1]++;if(h.scr)A.scr[0]++}
+      if(h.ud!=null){A.ud[1]++;if(h.ud)A.ud[0]++;if(h.sand){A.sand[1]++;if(h.ud)A.sand[0]++}}
+      if(h.sgp!=null){A.sgP[0]+=h.sgp;A.sgP[1]++}
+      if(h.sgt!=null){A.sgT[0]+=h.sgt;A.sgT[1]++}
+      if(h.quick)return;
+      if(h.drive>0)A.drives.push(h.drive);
+      if(h.done){A.sgH++;for(const k in h.sg)A.sg[k]+=h.sg[k]}
+      h.shots.forEach((s,j)=>{const g=h.sgs[j],nx=h.shots[j+1];
+        if(s.club){const C=A.clubs[s.club]||(A.clubs[s.club]={n:0,dist:[],sg:0,sgn:0});C.n++;if(g){C.sg+=g.v;C.sgn++}
+          if(s.lie!=='green'&&!s.pen&&(nx||h.done))C.dist.push(yd(s)-(nx?yd(nx):0))}})})});
+  const per=(v,n)=>n?v*18/n:null;
+  A.sgP18=per(...A.sgP);A.sgT18=per(...A.sgT);A.sgTot=A.sgP18!=null&&A.sgT18!=null?A.sgP18+A.sgT18:A.sgP18??A.sgT18;
+  A.sg18={};for(const k in A.sg)A.sg18[k]=A.sgH?A.sg[k]*18/A.sgH:null;
+  A.per18=v=>A.holes?v*18/A.holes:null;
+  return A}
+const visible=()=>S.coach?[...new Set([S.uid,...S.athletes])].filter(a=>a&&(a===S.uid||roundsOf(a).length||S.adocs[a])):[S.uid];
+/* ---- handicap: World Handicap System method, unofficial ---- */
+const HC_TABLE={3:[1,-2],4:[1,-1],5:[1,0],6:[2,-1],7:[2,0],8:[2,0],9:[3,0],10:[3,0],11:[3,0],12:[4,0],13:[4,0],14:[4,0],15:[5,0],16:[5,0],17:[6,0],18:[6,0],19:[7,0]};
+const r1=v=>Math.round(v*10)/10;
+function rateOf(r){const c=S.courses.find(x=>x.id===r.courseId);return{cr:num(r.rating)??num(c&&c.rating),sl:num(r.slope)??num(c&&c.slope)}}
+const strokesOn=(ch,si)=>ch<0?-(si>18+ch?1:0):Math.floor(ch/18)+(si<=ch%18?1:0);
+function bestOf(rec){const n=rec.length;if(n<3)return null;const last=rec.slice(-20),[k,adj]=n>=20?[8,0]:HC_TABLE[n];
+  const used=[...last].sort((a,b)=>a.v-b.v).slice(0,k);return{raw:avg(used.map(d=>d.v))+adj,used:new Set(used),k,adj}}
+function handicap(aid){
+  const rs=[...roundsOf(aid)].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0));
+  const rec=[],hist=[],skipped=[];let idx=null;
+  rs.forEach(r=>{const x=roundRes(r);if(!x.played)return;const{cr,sl}=rateOf(r);
+    if(r.holes.length!==18){skipped.push({r,why:'9-hole round'});return}
+    if(!x.complete){skipped.push({r,why:'not all 18 holes entered'});return}
+    if(!(cr>0&&sl>=55&&sl<=155)){skipped.push({r,why:'course has no rating and slope'});return}
+    const par=sum(r.holes,h=>h.par),ch=idx==null?null:Math.round(idx*sl/113+(cr-par)),hasSI=r.holes.every(h=>h.hcp>0);
+    let ags=0;r.holes.forEach((h,i)=>{const cap=ch==null?h.par+5:h.par+2+strokesOn(ch,hasSI?h.hcp:i+1);ags+=Math.min(x.hs[i].score,cap)});
+    const d={r,date:r.date,gross:x.tot,ags,cr,sl,v:r1((113/sl)*(ags-cr)),esr:0,approxSI:!hasSI};d.orig=d.v;rec.push(d);
+    if(idx!=null){const gap=idx-d.orig,red=gap>=10?2:gap>=7?1:0;if(red){d.esr=red;rec.slice(-20).forEach(z=>z.v=r1(z.v-red))}}
+    const b=bestOf(rec);if(!b)return;let v=b.raw;
+    if(rec.length>=20){const cut=new Date(Date.parse(r.date)-365*864e5).toISOString().slice(0,10);
+      const lows=hist.filter(h=>h.n>=20&&h.date>=cut).map(h=>h.v);
+      if(lows.length){const lhi=Math.min(...lows);if(v-lhi>3)v=lhi+3+(v-lhi-3)/2;if(v-lhi>5)v=lhi+5}}
+    idx=Math.min(54,r1(v));hist.push({date:r.date,v:idx,n:rec.length})});
+  const b=bestOf(rec);
+  return{idx,hist,rec,skipped,used:b?b.used:new Set(),k:b?b.k:0,adj:b?b.adj:0}}
+const fhc=v=>v==null?'–':v<0?'+'+fmt(-v):fmt(v);
+function ghinOf(a){const g=(S.adocs[a]||{}).ghin;return g&&num(g.index)!=null?g:null}
+const parseHc=s=>{s=String(s||'').trim();if(!s)return null;const plus=s.startsWith('+'),v=num(s.replace('+',''));return v==null?null:plus?-v:v};
+function vGhin(aid,est){const g=ghinOf(aid),can=S.coach||(aid===S.uid&&!S.ro);
+  if(!S.gh||S.gh.aid!==aid)S.gh={aid,num:g&&g.num||'',index:g?fhc(g.index):'',date:today(),err:''};const f=S.gh,diff=g&&est!=null?r1(est-g.index):null;
+  return`<div class="ghin">${g?`<div class="ghrow"><div><div class="small">Official GHIN index</div><div class="hcv sm">${fhc(g.index)}</div></div>
+    <div class="small">${g.num?`GHIN ${esc(g.num)} · `:''}as of ${esc(g.date)}${diff!=null?`<br>App estimate is ${diff===0?'the same':`${fmt(Math.abs(diff))} ${diff>0?'higher':'lower'}`}`:''}</div></div>`:''}
+   ${can?`<details${g?'':' open'}><summary class="small"><b>${g?'Update the official index':'Add your official GHIN index'}</b></summary>
+    <p class="small muted" style="margin:6px 0">Type it from the GHIN app or website. The tracker can't pull it from GHIN automatically.</p>
+    <div class="row" style="align-items:flex-end"><label class="f">GHIN number<input id="gh-num" inputmode="numeric" data-f="gh.num" value="${esc(f.num)}" placeholder="1234567" style="width:130px"></label>
+    <label class="f">Index<input id="gh-idx" inputmode="decimal" data-f="gh.index" value="${esc(f.index)}" placeholder="12.4 or +1.2" style="width:110px"></label>
+    <label class="f">As of<input id="gh-date" type="date" data-f="gh.date" value="${esc(f.date)}"></label>
+    <button class="btn pri" data-a="saveGhin">Save</button></div><div class="err">${esc(f.err)}</div></details>`:''}</div>`}
+function vHandicap(aid){const H=handicap(aid),me=aid===S.uid;
+  const prev=H.hist.length>1?H.hist[H.hist.length-2]:null,ch=H.idx!=null&&prev?r1(H.idx-prev.v):null;
+  const rated=S.courses.filter(c=>num(c.rating)>0&&num(c.slope)>0);if(!rated.some(c=>c.id===S.hcc))S.hcc=rated[0]?rated[0].id:'';
+  const cc=rated.find(c=>c.id===S.hcc),cpar=cc?sum(cc.holes,h=>+h.par):0,chc=cc&&H.idx!=null?Math.round(H.idx*cc.slope/113+(cc.rating-cpar)):null;
+  const why={};H.skipped.forEach(s=>why[s.why]=(why[s.why]||0)+1);
+  const skipNote=Object.keys(why).length?`<p class="small muted">Not counted: ${Object.entries(why).map(([w,n])=>`${n} round${n===1?'':'s'} (${esc(w)})`).join(', ')}.${why['course has no rating and slope']&&me?' <a href="#courses">Add the rating and slope</a> to those courses to count them.':''}</p>`:'';
+  const last=H.rec.slice(-20).reverse();
+  return`<section class="panel hcp"><div class="hchead"><div><h3>Handicap Index</h3><div class="hcv">${fhc(H.idx)}</div>
+    <div class="small">${H.idx==null?`Needs 3 finished 18-hole rounds on rated courses. ${H.rec.length} so far.`:`${ch==null?'':ch===0?'No change':`${ch<0?'▼':'▲'} ${fmt(Math.abs(ch))} since the last round`} · from the best ${H.k} of ${Math.min(20,H.rec.length)} rounds${H.adj?` with a ${H.adj} adjustment`:''}`}</div></div>
+    ${H.idx!=null&&rated.length?`<div class="chcalc"><label class="f">Course handicap at<select data-f="hcc">${rated.map(c=>`<option value="${esc(c.id)}"${c.id===S.hcc?' selected':''}>${esc(c.name)}${c.tees?' · '+esc(c.tees):''}</option>`).join('')}</select></label>
+     <div><span class="hcv sm">${chc<0?'+'+(-chc):chc}</span> <span class="small">strokes${chc>0?`, on holes with stroke index 1 to ${Math.min(18,chc)}${chc>18?' plus a second on 1 to '+(chc-18):''}`:''}</span></div></div>`:''}</div>
+   ${vGhin(aid,H.idx)}
+   ${H.hist.length>1||(ghinOf(aid)&&H.hist.length)?`<div class="fig chart" id="hctrend" role="img" aria-label="Handicap Index after each counting round"><svg></svg></div>`:''}
+   <p class="small" style="margin:10px 0">Unofficial. Worked out with the World Handicap System method: net double bogey per hole, best 8 of your last 20 score differentials, the table for fewer than 20, exceptional-score reductions and the soft and hard caps. It skips the daily playing-conditions adjustment and 9-hole rounds. An official index comes from a golf association.</p>
+   ${skipNote}
+   ${last.length?`<details><summary class="small"><b>Scoring record</b> (${last.length} most recent; counting rounds marked ●)</summary><div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Date</th><th>Course</th><th>Score</th><th>Adjusted</th><th>Rating / slope</th><th>Differential</th><th>Counts</th></tr></thead><tbody>
+   ${last.map(d=>`<tr><td>${esc(d.date)}</td><td>${esc(d.r.courseName)}</td><td>${d.gross}</td><td>${d.ags}${d.ags<d.gross?' <small class="muted">(capped)</small>':''}</td><td>${fmt(d.cr)} / ${d.sl}</td><td>${fmt(d.v)}${d.esr?` <small class="muted">(exceptional −${d.esr})</small>`:''}</td><td>${H.used.has(d)?'●':''}</td></tr>`).join('')}</tbody></table></div>
+   ${last.some(d=>d.approxSI)?'<p class="small muted">Some courses have no stroke index, so net double bogey used hole order as the stroke index.</p>':''}</details>`:''}</section>`}
+function drawHc(){const f=$('#hctrend');if(!f)return;const s=f.querySelector('svg'),W=f.clientWidth,Ht=f.clientHeight;if(!W)return;const t=handicap(S.sp).hist;if(!t.length)return;
+  const g=ghinOf(S.sp),gh=(g&&(g.history||[{date:g.date,index:g.index}])||[]).filter(x=>num(x.index)!=null);
+  const ds=[...new Set([...t.map(x=>x.date),...gh.map(x=>x.date)])].sort(),d0=Date.parse(ds[0]),d1=Date.parse(ds[ds.length-1]);
+  const v=[...t.map(x=>x.v),...gh.map(x=>+x.index)],lo=Math.floor(Math.min(...v))-1,hi=Math.ceil(Math.max(...v))+1,pl=36,pr=12,pt=12,pb=24;
+  const X=d=>d1===d0?(W+pl-pr)/2:pl+(Date.parse(d)-d0)/(d1-d0)*(W-pl-pr),Y=y=>pt+(y-lo)*(Ht-pt-pb)/(hi-lo);
+  const step=Math.max(1,Math.ceil((hi-lo)/4));let o='';
+  for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(y)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${fhc(y)}</text>`;
+  if(t.length>1)o+=`<polyline fill="none" stroke="var(--g2)" stroke-width="2.5" points="${t.map(x=>X(x.date)+','+Y(x.v)).join(' ')}"/>`;
+  t.forEach(x=>{o+=`<circle cx="${X(x.date)}" cy="${Y(x.v)}" r="4" fill="var(--flag)" stroke="var(--g)" stroke-width="2"><title>App ${esc(x.date)}: ${fhc(x.v)}</title></circle>`});
+  gh.forEach(x=>{o+=`<rect x="${X(x.date)-5}" y="${Y(+x.index)-5}" width="10" height="10" fill="var(--ink)"><title>GHIN ${esc(x.date)}: ${fhc(+x.index)}</title></rect>`});
+  o+=`<text x="${W-pr}" y="${pt+4}" text-anchor="end" font-size="12" fill="var(--mut)">● app estimate${gh.length?'   ■ official GHIN':''}</text>`;
+  [ds[0],ds[ds.length-1]].forEach((d,i)=>{if(i&&ds.length<2)return;o+=`<text x="${X(d)}" y="${Ht-6}" text-anchor="${i?'end':'start'}" font-size="12" fill="var(--mut)">${esc(d.slice(5))}</text>`});
+  s.innerHTML=o}
+function sgBars(rows){const mx=Math.max(0.5,...rows.map(r=>Math.abs(r[1]||0)));
+  return`<div class="bars">${rows.map(([l,v])=>`<div class="bar"><span>${l}</span><div class="track">${v==null?'':`<i class="${v>=0?'p':'n'}" style="width:${Math.min(50,50*Math.abs(v)/mx)}%"></i>`}</div><span class="num ${v>=0?'sg p':'sg n'}">${fsg(v)}</span></div>`).join('')}</div>`}
+function fwView(F){if(!F.n)return'<p class="muted">Tap the fairway arrows on par 4s and 5s to see where your drives go.</p>';
+  const c=k=>Math.round(100*F[k]/F.n);
+  return`<div class="fwsplit">${[['L','← Left'],['hit','✓ Fairway'],['R','Right →']].map(([k,l])=>`<div class="${k==='hit'?'hit':''}"><b>${c(k)}%</b><span>${l}</span><small>${F[k]} of ${F.n}</small></div>`).join('')}</div>
+   <div class="split" aria-hidden="true"><i style="width:${c('L')}%" class="m"></i><i style="width:${c('hit')}%" class="h"></i><i style="width:${c('R')}%" class="m"></i></div>
+   ${F.X?`<p class="small muted">${F.X} missed fairway${F.X===1?'':'s'} without a direction.</p>`:''}`}
+function grView(G,prox){if(!G.n)return'<p class="muted">Tap the green arrows on each hole to see where your approaches miss.</p>';
+  const c=k=>Math.round(100*G[k]/G.n),cell=(k,l)=>`<div class="pc ${k==='hit'?'hit':''}"><b>${c(k)}%</b><span>${l}</span></div>`;
+  return`<div class="pad"><div></div>${cell('O','↑ Long')}<div></div>${cell('L','← Left')}${cell('hit','✓ Green')}${cell('R','Right →')}<div></div>${cell('S','↓ Short')}<div></div></div>
+   <p class="small muted">${G.n} holes${G.X?` · ${G.X} misses without a direction`:''}${prox.length?` · average first putt after hitting the green: <b>${fmt(avg(prox),0)} ft</b>`:''}</p>`}
+function vStats(){
+  if(!S.uid)return`<div class="empty">Sign in to see your stats.</div>`;
+  const list=visible();if(!list.includes(S.sp))S.sp=S.uid;
+  const A=agg(S.sp),who=S.sp===S.uid?'Your stats':nameOf(S.sp);
+  const clubs=CLUBS.filter(c=>A.clubs[c]).map(c=>{const C=A.clubs[c],d=C.dist.length?avg(C.dist):null,mxd=C.dist.length?Math.max(...C.dist):null;
+    return`<tr><td>${c}</td><td>${C.n}</td><td>${c==='Putter'?'–':fmt(d,0)}</td><td>${c==='Putter'?'–':fmt(mxd,0)}</td><td class="sg ${C.sg>=0?'p':'n'}">${C.sgn?fsg(C.sg/C.sgn):'–'}</td></tr>`}).join('');
+  const rs=[...roundsOf(S.sp)].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const tile=(v,l,hero)=>`<div class="tile${hero?' hero':''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  return`<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>${esc(who)}</h2><div class="muted small">${A.rounds} round${A.rounds===1?'':'s'} · ${A.holes} holes</div></div>
+   <div class="row">${S.coach&&list.length>1?`<select data-f="sp" aria-label="Player">${list.map(a=>`<option value="${esc(a)}"${a===S.sp?' selected':''}>${esc(a===S.uid?'You':nameOf(a))}</option>`).join('')}</select>`:''}
+   <select data-f="sn" aria-label="Rounds to include">${[[0,'All rounds'],[5,'Last 5'],[10,'Last 10'],[20,'Last 20']].map(([v,l])=>`<option value="${v}"${S.sn==v?' selected':''}>${l}</option>`).join('')}</select></div></div>
+  ${!A.rounds?`<div class="empty" style="margin-top:14px">${S.sp===S.uid?'Play a round to start your stats.<div style="margin-top:12px"><button class="btn" data-a="demoOn">See it with sample data</button></div>':'No rounds logged yet.'}</div><section class="panel hcp"><h3>Handicap Index</h3>${vGhin(S.sp,null)}</section>`:`
+  <div class="tiles">${tile(A.full.length?fmt(avg(A.full)):tp(A.trend.length?Math.round(avg(A.trend.map(t=>t.toPar))):null),A.full.length?'Average 18-hole score':'Average to par',1)}
+   ${tile(pct(A.fw.hit,A.fw.n),'Fairways hit')}${tile(pct(A.gr.hit,A.gr.n),'Greens in regulation')}${tile(A.putts[1]?fmt(A.putts[0]/A.putts[1]*18):'–','Putts per 18')}
+   ${tile(pct(...A.ud),'Up and down')}${tile(A.penH?fmt(A.pen*18/A.penH):'–','Penalties per 18')}</div>
+  ${vHandicap(S.sp)}
+  <div class="grid2"><div class="panel"><h3>Off the tee</h3><p class="small muted" style="margin:4px 0 12px">Where drives finish on par 4s and 5s.${A.drives.length?` Average drive ${fmt(avg(A.drives),0)} yds.`:''}</p>${fwView(A.fw)}</div>
+   <div class="panel"><h3>Approach</h3><p class="small muted" style="margin:4px 0 12px">Where shots into the green finish, as you face the flag.</p>${grView(A.gr,A.prox)}</div></div>
+  <div class="grid2"><div class="panel"><h3>Short game</h3><div class="tiles" style="margin:10px 0 0">
+    ${tile(pct(...A.ud),`Up and down <small>(${A.ud[0]} of ${A.ud[1]})</small>`)}${tile(pct(...A.sand),`Sand saves <small>(${A.sand[0]} of ${A.sand[1]})</small>`)}${tile(pct(...A.scr),'Scrambling')}</div>
+    <p class="small muted">Up and down: holed in two or fewer from off the green after missing it. Scrambling: par or better after missing the green.</p></div>
+   <div class="panel"><h3>Putting</h3><div class="tiles" style="margin:10px 0 0">
+    ${tile(A.pGIR[1]?fmt(A.pGIR[0]/A.pGIR[1],2):'–','Putts per green hit')}${tile(pct(A.one,A.putts[1]),'One-putts')}${tile(pct(A.three,A.putts[1]),'Three-putts')}</div>
+    ${A.fpb.some(p=>p.n)?`<table style="margin-top:8px"><thead><tr><th>First putt</th><th>Holes</th><th>Made</th><th>Three-putts</th></tr></thead><tbody>
+    ${A.fpb.filter(p=>p.n).map(p=>`<tr><td>${p.b[1]>100?'Over 40 ft':p.b[0]+'–'+p.b[1]+' ft'}</td><td>${p.n}</td><td>${pct(p.m,p.n)}</td><td>${pct(p.t,p.n)}</td></tr>`).join('')}</tbody></table>`:'<p class="small muted">Add first-putt distances to see make rates by length.</p>'}</div></div>
+  <div class="grid2"><div class="panel"><h3>Strokes gained per 18</h3><p class="small muted" style="margin:4px 0 12px">Against a PGA Tour baseline, so below zero is normal. Tee to green covers every shot before the first putt; it needs the hole's yardage and your first-putt distance.</p>
+   ${sgBars([['Tee to green',A.sgT18],['Putting',A.sgP18],['<b>Total</b>',A.sgTot]])}
+   ${A.sgH?`<p class="small muted" style="margin:14px 0 8px">Tee to green split, from ${A.sgH} hole${A.sgH===1?'':'s'} logged shot by shot</p>${sgBars(CATS.slice(0,3).map(([k,l])=>[l,A.sg18[k]]))}`:''}</div>
+   <div class="panel"><h3>Score to par by round</h3><div class="fig chart" id="trend" role="img" aria-label="Score to par for each completed round"><svg></svg></div></div></div>
+  <div class="grid2"><div><h3 style="margin-bottom:8px">Scoring</h3><table><thead><tr><th>Hole type</th><th>Played</th><th>Avg to par</th></tr></thead><tbody>${[3,4,5].map(n=>{const a=A['par'+n];return`<tr><td>Par ${n}</td><td>${a.length}</td><td>${a.length?(avg(a)>=0?'+':'')+fmt(avg(a),2):'–'}</td></tr>`}).join('')}
+    <tr><td>Birdies or better per 18</td><td></td><td>${fmt(A.per18(A.birdies))}</td></tr><tr><td>Double bogeys or worse per 18</td><td></td><td>${fmt(A.per18(A.dbl))}</td></tr></tbody></table></div>
+   <div><h3 style="margin-bottom:8px">Clubs</h3>${clubs?`<div class="scroll"><table><thead><tr><th>Club</th><th>Shots</th><th>Avg yds</th><th>Longest</th><th>SG / shot</th></tr></thead><tbody>${clubs}</tbody></table></div><p class="small muted">From holes logged shot by shot. Yards are how far the shot moved the ball toward the pin.</p>`:'<p class="muted small">Club distances come from holes logged shot by shot.</p>'}</div></div>
+  <section class="sec"><h3 style="margin-bottom:8px">Rounds</h3><div class="list">${rs.map(r=>{const x=roundRes(r);return`<details class="card"><summary><b>${esc(r.courseName)}</b> <span class="muted">${esc(r.date)}</span> · ${x.played?`${x.tot} (${tp(x.toPar)})${x.complete?'':' thru '+x.played}`:'not started'}</summary><div style="margin-top:10px">${scorecard(r,false)}</div></details>`}).join('')}</div></section>`}`}
+
+/* ---- team (coach) ---- */
+function vTeam(){
+  if(!S.coach)return`<div class="empty">Only the coach can see the team view.</div>`;
+  const ids=[...new Set(S.athletes)].filter(a=>a!==S.uid||roundsOf(a).length);
+  const rows=ids.map(a=>({a,A:agg(a)})).sort((x,y)=>(avg(x.A.full)??999)-(avg(y.A.full)??999)||y.A.rounds-x.A.rounds);
+  return`<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>Team</h2><div class="muted small">${ids.length} player${ids.length===1?'':'s'} · each sees only their own rounds</div></div>
+   <select data-f="sn" aria-label="Rounds to include">${[[0,'All rounds'],[5,'Last 5'],[10,'Last 10'],[20,'Last 20']].map(([v,l])=>`<option value="${v}"${S.sn==v?' selected':''}>${l}</option>`).join('')}</select></div>
+  ${ids.length?`<div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Player</th><th>Rounds</th><th>Last played</th><th>Index (app)</th><th>GHIN</th><th>Avg (18)</th><th>Fairways</th><th>Greens</th><th>Putts / 18</th><th>Up and down</th><th>Penalties / 18</th><th>SG / 18</th><th></th></tr></thead><tbody>
+  ${rows.map(({a,A})=>`<tr><td><button class="btn sm" data-a="sp" data-v="${esc(a)}">${esc(nameOf(a))}</button></td><td>${A.rounds}</td><td>${esc(A.last||'–')}</td><td>${fhc(handicap(a).idx)}</td><td>${ghinOf(a)?fhc(ghinOf(a).index):'–'}</td><td>${fmt(avg(A.full))}</td><td>${pct(A.fw.hit,A.fw.n)}</td><td>${pct(A.gr.hit,A.gr.n)}</td><td>${A.putts[1]?fmt(A.putts[0]/A.putts[1]*18):'–'}</td><td>${pct(...A.ud)}</td><td>${A.penH?fmt(A.pen*18/A.penH):'–'}</td><td class="sg ${A.sgTot>=0?'p':'n'}">${fsg(A.sgTot)}</td>
+   <td>${S.adocs[a]&&S.adocs[a].sample?`<button class="btn sm ghost" data-a="askDelAthlete" data-v="${esc(a)}">Remove sample</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
+  :`<div class="empty" style="margin-top:14px">Players appear here the first time they open the tracker. Share it with each player as a Contributor.</div>`}
+  <p class="small muted" style="margin-top:14px">Players are listed once they've opened the tracker. Pick a name to see that player's full stats and scorecards.</p>`}
+
+/* ---- courses ---- */
+function vCourses(){
+  if(S.ec){const c=S.ec;return`<section class="panel"><h2>${c.isNew?'New course':'Edit course'}</h2>
+   <div class="row" style="margin:12px 0;align-items:flex-end"><label class="f">Name<input id="ecn" data-f="ec.name" value="${esc(c.name)}" placeholder="Riverside Golf Club"></label>
+   <label class="f">Tees<input id="ect" data-f="ec.tees" value="${esc(c.tees)}" placeholder="White" style="width:120px"></label>
+   <label class="f">Rating<input id="ecr" type="number" step="0.1" inputmode="decimal" data-f="ec.rating" value="${esc(c.rating??'')}" placeholder="70.1" style="width:90px"></label>
+   <label class="f">Slope<input id="ecs" type="number" inputmode="numeric" data-f="ec.slope" value="${esc(c.slope??'')}" placeholder="125" style="width:90px"></label>
+   <label class="f">Holes<select data-f="ec.n"><option value="18"${c.holes.length===18?' selected':''}>18</option><option value="9"${c.holes.length===9?' selected':''}>9</option></select></label></div>
+   <div class="hgrid">${c.holes.map((h,i)=>`<div class="card"><b class="num" style="font-size:20px">${i+1}</b><select data-hp="${i}" aria-label="Hole ${i+1} par">${[3,4,5,6].map(p=>`<option${h.par===p?' selected':''}>${p}</option>`).join('')}</select><input id="hy${i}" type="number" inputmode="numeric" data-hy="${i}" value="${esc(h.yds||'')}" placeholder="yds" aria-label="Hole ${i+1} yards"></div>`).join('')}</div>
+   <p class="small muted" id="ectot">Par ${sum(c.holes,h=>h.par)} · ${sum(c.holes,h=>+h.yds)} yds</p><div class="err">${esc(S.err)}</div>
+   <div class="row"><button class="btn pri" data-a="saveCourse">Save course</button><button class="btn ghost" data-a="cancelCourse">Cancel</button></div></section>`}
+  return`<section><div class="row" style="justify-content:space-between"><h2>Courses</h2>${S.ro?'':`<div class="row">${S.img?'<label class="btn pri">Add from scorecard photo<input type="file" accept="image/*" multiple hidden data-imp="course"></label>':''}<button class="btn" data-a="newCourse">Type it in</button></div>`}</div>
+  <p class="small muted">${TEAM?'Courses are shared by the whole team.':'The courses you play, with par, yards, stroke index, rating and slope.'}</p>
+  <div class="list" style="margin-top:12px">${S.courses.length?S.courses.map(c=>`<div class="card ritem"><div><b>${esc(c.name)}</b>${c.tees?' <span class="muted">· '+esc(c.tees)+' tees</span>':''}<div class="small muted">${c.holes.length} holes · par ${sum(c.holes,h=>h.par)} · ${sum(c.holes,h=>+h.yds)||'–'} yds${c.rating?` · ${esc(c.rating)} / ${esc(c.slope??'–')}`:''}</div></div>
+   ${S.ro?'':`<div class="row"><button class="btn sm" data-a="editCourse" data-v="${esc(c.id)}">Edit</button>${S.owner||S.coach?`<button class="btn sm ghost" data-a="askDelCourse" data-v="${esc(c.id)}">Delete</button>`:''}</div>`}</div>`).join(''):'<div class="empty muted">Add the courses the team plays, with par and yardage for each hole.</div>'}</div></section>`}
+
+/* ---- sample data: generated in the page, never saved ---- */
+function demoData(){let s=20261126;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pick=w=>{let r=rnd()*w.reduce((a,x)=>a+x[1],0);for(const[k,p]of w){if((r-=p)<=0)return k}return w[0][0]};
+  const par=[4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5],yds=[392,415,168,512,371,404,183,356,531,398,388,152,505,401,423,177,366,527],si=[7,3,15,11,1,9,13,5,17,8,2,16,12,4,10,18,6,14];
+  const holes=par.map((p,i)=>({par:p,yds:yds[i],hcp:si[i]})),course={id:'demo-course',name:'Pinewood Links (sample)',tees:'White',rating:70.4,slope:124,holes};
+  const rounds=[];
+  for(let k=0;k<12;k++){const skill=k/11,card={},d=new Date(Date.UTC(2026,7,30)+k*7*864e5).toISOString().slice(0,10);
+    holes.forEach((h,i)=>{const gir=rnd()<0.3+0.15*skill,pen=rnd()<0.07-0.03*skill?1:0;
+      const fw=h.par>=4?(pen?pick([['L',2],['R',3]]):pick([['hit',45+15*skill],['L',25],['R',30-10*skill]])):null;
+      let reach=gir?h.par-2:h.par-1+(rnd()<0.25-0.1*skill?1:0),putts,fp,ud=null;
+      if(gir){fp=Math.round(8+rnd()*37);putts=fp<10?(rnd()<0.5?1:2):fp>30&&rnd()<0.18?3:rnd()<0.1?1:2}
+      else{ud=reach===h.par-1&&rnd()<0.3+0.2*skill;fp=ud?Math.round(2+rnd()*6):Math.round(8+rnd()*25);putts=ud?1:fp>20&&rnd()<0.15?3:2}
+      const q={score:reach+putts+pen,putts,fp,pen,gr:gir?'hit':pick([['S',40],['R',25],['L',20],['O',15]])};
+      if(fw)q.fw=fw;if(!gir&&ud!=null){q.ud=ud;if(rnd()<0.3)q.sand=true}card[i+1]={q}});
+    rounds.push({id:'demo-'+k,courseId:course.id,courseName:course.name,tees:'White',rating:70.4,slope:124,date:d,mode:'quick',holes,card,created:k})}
+  return{course,rounds}}
+function demoOn(){const D=demoData();S.demo={rounds:D.rounds,ro:S.ro,courses:S.courses};S.courses=[D.course,...S.courses];S.ro=true;S.rid=null;S.sp=S.uid;render();scrollTo({top:0})}
+function demoOff(){if(!S.demo)return;S.ro=S.demo.ro;S.courses=S.courses.filter(c=>c.id!=='demo-course');S.demo=null;S.rid=null;render()}
+/* ---- scorecard photo import ---- */
+let sample=null,imgMax=1;
+const LAYOUT=`"course": course name as printed or "", "holes": 9 or 18, "par": [par per hole], "hcp": [stroke index / handicap per hole, or null], "tees": [{"name": tee name or colour, "yards": [yards per hole], "rating": course rating number or null, "slope": slope number or null}]`;
+const P_COURSE=`These photos show a golf course scorecard. Read the course layout.
+Reply with only one JSON object: {${LAYOUT}, "notes": "one short sentence on anything unclear, or empty"}
+Rules: every per-hole array has exactly one entry per hole, in hole order, without Out, In or Total columns. Include every tee row that has yardages. If men's and women's par differ, use the men's par row. Use null for anything you cannot read; never guess a number.`;
+const P_ROUND=`These photos show a golf scorecard that a player filled in during a round. Read both the course layout and what was written by hand.
+Reply with only one JSON object: {${LAYOUT}, "date": "YYYY-MM-DD" if a date is written else null, "players": [{"name": name written on the row or "", "scores": [strokes per hole or null], "putts": [putts per hole or null] or null, "fairway": ["hit", "L" or "R" per hole, or null] or null, "green": ["hit", "S" short, "O" long, "L" left or "R" right per hole, or null] or null, "firstPutt": [first putt distance in feet per hole or null] or null, "upDown": [true or false per hole where the green was missed and an up and down was marked, else null] or null, "penalties": [penalty strokes per hole or null] or null}], "notes": "one short sentence on anything unclear, or empty"}
+How players mark stats: arrows show direction. For fairways, a tick or up arrow is "hit", a left arrow (←) is "L", a right arrow (→) is "R"; par 3s have no fairway. For greens, a tick, G, dot or circle is "hit", ↑ is "O" (long), ↓ is "S" (short), ← is "L", → is "R". Putts are often a small number in a corner of the score box or on their own row. A first-putt distance is a number of feet, often written next to the putts or with ' or ft. An up and down is often UD, U or a tick in its own row; an X there means missed. A penalty is often P, a dot or +1. A plain cross for a fairway or green means missed with no direction: use "X". Only fill a stat where something is actually marked; otherwise use null, or null for the whole list if the player never marked it.
+Rules: one entry per hole in hole order; skip Out, In, Total, handicap, net and match-play rows; never guess a number you cannot read.`;
+const fixArr=(a,n,f=num)=>Array.from({length:n},(_,i)=>Array.isArray(a)?f(a[i]):null);
+function normalize(d,mode){d=d&&typeof d==='object'?d:{};
+  let n=+d.holes||(Array.isArray(d.par)?d.par.length:0);n=n>9?18:9;
+  const tees=(Array.isArray(d.tees)&&d.tees.length?d.tees:[{}]).slice(0,8).map((t,i)=>({name:String(t.name||'Tee '+(i+1)).slice(0,30),yards:fixArr(t.yards,n),rating:num(t.rating),slope:num(t.slope),on:true}));
+  const out={course:String(d.course||'').slice(0,60),n,par:fixArr(d.par,n),hcp:fixArr(d.hcp,n),tees,notes:String(d.notes||'').slice(0,300)};
+  if(mode==='round'){const ps=(Array.isArray(d.players)&&d.players.length?d.players:[{}]).slice(0,8);
+    out.date=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date:today();
+    const fwv=v=>FW[v]?v:v===true?'hit':v===false?'X':null,grv=v=>GR[v]?v:v===true?'hit':v===false?'X':null;
+    out.players=ps.map((p,i)=>({name:String(p.name||'Row '+(i+1)).slice(0,40),scores:fixArr(p.scores,n),putts:fixArr(p.putts,n),fw:fixArr(p.fairway,n,fwv),gr:fixArr(p.green,n,grv),fp:fixArr(p.firstPutt,n),ud:fixArr(p.upDown,n,tri),pen:fixArr(p.penalties,n)}))}
+  return out}
+const cardMsg=e=>({not_configured:'Photo reading isn’t set up yet. Add the server address and access code in Settings.',bad_key:'The access code was refused. Check it in Settings.',offline:'No connection right now. Try again when you have signal; nothing was lost.',not_granted:'Claude wasn’t allowed to read photos here. You can still type courses and scores in.',sampling_disabled:'Reading photos isn’t available on this account. You can still type courses and scores in.',
+  image_rejected:'That photo couldn’t be opened. Try a JPEG or PNG under 20 MB.',invalid_json:'The scorecard couldn’t be read clearly. Try a sharper photo, taken flat and in good light.',
+  refused:'The photo couldn’t be read. Try a photo of just the scorecard.',rate_limited:'Too many photo reads right now. Try again in a minute.',session_expired:'Sign in to claude.ai again, then retry.'}[e&&e.code]||'Something went wrong reading the photo. Try again.');
+async function readCard(files,mode){
+  if(!sample||!files.length)return;files=[...files].slice(0,imgMax);
+  const ctl=new AbortController();
+  S.imp={mode,status:'reading',ctl,thumbs:files.map(f=>URL.createObjectURL(f))};render();scrollTo({top:0});
+  try{const d=await sample.json(mode==='round'?P_ROUND:P_COURSE,{images:files,signal:ctl.signal,cache:false});
+    if(!S.imp||S.imp.ctl!==ctl)return;
+    const data=normalize(d,mode);S.imp.data=data;S.imp.status='review';S.imp.err='';
+    const low=s=>String(s||'').toLowerCase().trim(),first=low(S.me).split(' ')[0];
+    S.imp.pi=mode==='round'?Math.max(0,data.players.findIndex(p=>first&&low(p.name).split(' ')[0]===first)):0;
+    S.imp.ti=0;const m=S.courses.find(c=>data.course&&low(c.name)===low(data.course)&&low(c.tees)===low(data.tees[0].name))||S.courses.find(c=>data.course&&low(c.name)===low(data.course));
+    S.imp.cid=m?m.id:'new';
+  }catch(e){if(!S.imp||S.imp.ctl!==ctl)return;if(e&&e.code==='cancelled'){S.imp=null}else{S.imp.status='error';S.imp.err=cardMsg(e);if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'))S.img=false}}
+  render()}
+function coursesFromCard(d,only){const out=[];const low=s=>String(s||'').toLowerCase().trim();
+  d.tees.forEach((t,ti)=>{if(only!=null?ti!==only:!t.on)return;
+    const ex=S.courses.find(c=>low(c.name)===low(d.course)&&low(c.tees)===low(t.name));
+    const c={id:ex?ex.id:uid(),name:(d.course||'Course from scorecard').slice(0,60),tees:t.name,rating:t.rating,slope:t.slope,
+      holes:d.par.map((p,i)=>({par:p,yds:t.yards[i]||0,hcp:d.hcp[i]})),created:ex?ex.created:Date.now(),source:'scorecard'};
+    saveCourse(c);out.push(c)});return out}
+function impCheckLayout(d){if(d.par.some(p=>!(p>=3&&p<=6)))return'Fill in par (3 to 6) for every hole.';if(!d.course.trim())return'Give the course a name.';return''}
+function vImport(){const I=S.imp;
+  const head=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${I.mode==='round'?'Load a played round':'Add a course from a scorecard'}</h2><button class="btn sm ghost" data-a="impCancel">Cancel</button></div>
+   <div class="thumbs">${I.thumbs.map(u=>`<img src="${esc(u)}" alt="Scorecard photo">`).join('')}</div>`;
+  if(I.status==='reading')return`<section class="panel">${head}<p class="hmeta" style="margin-top:14px">Reading the scorecard…</p><p class="muted small">This usually takes 20 to 60 seconds. Nothing is saved until you check it.</p><button class="btn" data-a="impCancel">Stop</button></section>`;
+  if(I.status==='error')return`<section class="panel">${head}<p class="err" style="margin-top:14px">${esc(I.err)}</p><div class="row"><label class="btn pri">Try another photo<input type="file" accept="image/*" multiple hidden data-imp="${I.mode}"></label><button class="btn ghost" data-a="impCancel">Cancel</button></div></section>`;
+  const d=I.data,n=d.n,t=d.tees[I.ti]||d.tees[0];
+  const inp=(k,i,v,w=52,extra='')=>`<input id="i-${k}-${i}" class="ci" type="number" inputmode="numeric" data-ik="${k}" data-ii="${i}" value="${esc(v??'')}" style="width:${w}px" ${extra}>`;
+  const sel=(k,i,v,opts,dis)=>dis?'<span class="muted">–</span>':`<select id="i-${k}-${i}" class="ci" data-ik="${k}" data-ii="${i}" aria-label="${k} hole ${i+1}"><option value=""${v==null?' selected':''}>–</option>${opts.map(([o,l])=>`<option value="${o}"${v===o||String(v)===o?' selected':''}>${l}</option>`).join('')}</select>`;
+  const notes=d.notes?`<p class="small muted">Note from the read: ${esc(d.notes)}</p>`:'';
+  if(I.mode==='course'){
+    return`<section class="panel">${head}<p class="small muted">Check each number against the card, fix anything misread, then save. Each tee set becomes its own course entry.</p>${notes}
+    <div class="row" style="margin:10px 0"><label class="f">Course name<input id="i-course" data-ic="course" value="${esc(d.course)}" placeholder="Riverside Golf Club"></label></div>
+    <div class="scroll"><table class="imp"><thead><tr><th>Tee set</th>${d.tees.map((t,ti)=>`<th><label class="row" style="gap:6px;justify-content:center"><input type="checkbox" data-it="on:${ti}" ${t.on?'checked':''} style="width:20px;min-height:20px"><input id="i-tn-${ti}" data-it="name:${ti}" value="${esc(t.name)}" style="width:96px" aria-label="Tee name"></label></th>`).join('')}</tr>
+     <tr><td>Rating / slope</td>${d.tees.map((t,ti)=>`<td><input id="i-tr-${ti}" class="ci" type="number" step="0.1" data-it="rating:${ti}" value="${esc(t.rating??'')}" style="width:62px" aria-label="Rating"> <input id="i-ts-${ti}" class="ci" type="number" data-it="slope:${ti}" value="${esc(t.slope??'')}" style="width:56px" aria-label="Slope"></td>`).join('')}</tr></thead>
+    </table></div>
+    <div class="scroll" style="margin-top:10px"><table class="imp"><thead><tr><th>Hole</th><th>Par</th><th>Stroke index</th>${d.tees.map(t=>`<th>${esc(t.name)} yds</th>`).join('')}</tr></thead><tbody>
+    ${d.par.map((p,i)=>`<tr><td>${i+1}</td><td>${inp('par',i,p)}</td><td>${inp('hcp',i,d.hcp[i])}</td>${d.tees.map((t,ti)=>`<td>${inp('y'+ti,i,t.yards[i],64)}</td>`).join('')}</tr>`).join('')}
+    <tr class="tot"><td>Total</td><td>${sum(d.par)}</td><td></td>${d.tees.map(t=>`<td>${sum(t.yards)}</td>`).join('')}</tr></tbody></table></div>
+    <div class="err">${esc(I.err)}</div><div class="row"><button class="btn pri" data-a="impSaveCourse">Save course</button><button class="btn ghost" data-a="impCancel">Cancel</button></div></section>`}
+  const p=d.players[I.pi]||d.players[0],course=I.cid!=='new'&&S.courses.find(c=>c.id===I.cid);
+  const pars=course?course.holes.map(h=>h.par):d.par,rows=Math.max(n,course?course.holes.length:0);
+  const got=k=>p[k].some(v=>v!=null);
+  return`<section class="panel">${head}<p class="small muted">Check the numbers against your card and fix anything misread. Nothing is saved until you press Save round.</p>${notes}
+   <div class="row" style="margin:10px 0;align-items:flex-end">
+    ${d.players.length>1?`<label class="f">Your row on the card<select data-is="pi">${d.players.map((q,i)=>`<option value="${i}"${i===I.pi?' selected':''}>${esc(q.name)}</option>`).join('')}</select></label>`:''}
+    <label class="f">Course<select data-is="cid">${S.courses.map(c=>`<option value="${esc(c.id)}"${c.id===I.cid?' selected':''}>${esc(c.name)}${c.tees?' · '+esc(c.tees):''}</option>`).join('')}<option value="new"${I.cid==='new'?' selected':''}>New from this card${d.course?': '+esc(d.course):''}</option></select></label>
+    ${I.cid==='new'?`<label class="f">Course name<input id="i-course" data-ic="course" value="${esc(d.course)}"></label><label class="f">Tees you played<select data-is="ti">${d.tees.map((t,i)=>`<option value="${i}"${i===I.ti?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`:''}
+    <label class="f">Date<input id="i-date" type="date" data-ic="date" value="${esc(d.date)}"></label></div>
+   <div class="scroll"><table class="imp"><thead><tr><th>Hole</th><th>Par</th><th>Score</th><th>Fairway</th><th>Green</th><th>Putts</th><th>First putt ft</th><th>Up and down</th><th>Penalties</th></tr></thead><tbody>
+   ${Array.from({length:rows},(_,i)=>{const par=pars[i];return`<tr${p.scores[i]==null?' class="miss"':''}><td>${i+1}</td><td>${course?par:inp('par',i,par,48)}</td><td>${inp('scores',i,p.scores[i])}</td>
+    <td>${sel('fw',i,p.fw[i],[['hit','✓ Hit'],['L','← Left'],['R','→ Right'],['X','✗ Missed']],par===3)}</td><td>${sel('gr',i,p.gr[i],[['hit','✓ Hit'],['O','↑ Long'],['S','↓ Short'],['L','← Left'],['R','→ Right'],['X','✗ Missed']])}</td>
+    <td>${inp('putts',i,p.putts[i])}</td><td>${inp('fp',i,p.fp[i],60)}</td><td>${sel('ud',i,p.ud[i]==null?null:p.ud[i]?'y':'n',[['y','Yes'],['n','No']],!(p.gr[i]&&p.gr[i]!=='hit'))}</td><td>${inp('pen',i,p.pen[i])}</td></tr>`}).join('')}
+   <tr class="tot"><td>Total</td><td>${sum(pars.slice(0,rows))}</td><td>${sum(p.scores)||''}</td><td>${got('fw')?p.fw.filter(v=>v==='hit').length+' hit':''}</td><td>${got('gr')?p.gr.filter(v=>v==='hit').length+' hit':''}</td><td>${got('putts')?sum(p.putts):''}</td><td></td><td>${got('ud')?p.ud.filter(v=>v===true).length+'/'+p.ud.filter(v=>v!=null).length:''}</td><td>${got('pen')?sum(p.pen):''}</td></tr></tbody></table></div>
+   <p class="small muted">Holes left blank stay unplayed. Stats you didn't mark stay blank and don't count against you.</p>
+   <div class="err">${esc(I.err)}</div><div class="row"><button class="btn pri" data-a="impSaveRound">Save round</button><button class="btn ghost" data-a="impCancel">Cancel</button></div></section>`}
+const impAct={
+ impCancel:()=>{if(S.imp&&S.imp.ctl)S.imp.ctl.abort();S.imp=null;render()},
+ impSaveCourse:()=>{const I=S.imp,d=I.data,e=impCheckLayout(d);if(e){I.err=e;return render()}
+   if(!d.tees.some(t=>t.on)){I.err='Tick at least one tee set to save.';return render()}
+   const cs=coursesFromCard(d);S.imp=null;note(`Saved ${cs.length} course entr${cs.length===1?'y':'ies'} for ${d.course}.`);render()},
+ impSaveRound:()=>{const I=S.imp,d=I.data,p=d.players[I.pi]||d.players[0];
+   if(!p.scores.some(v=>v>0)){I.err='There are no scores to save. Fill in at least one hole.';return render()}
+   let c;if(I.cid==='new'){const e=impCheckLayout(d);if(e){I.err=e;return render()}c=coursesFromCard(d,I.ti)[0]}else c=S.courses.find(x=>x.id===I.cid);
+   if(!c){I.err='Pick a course.';return render()}
+   const holes=c.holes.map(h=>({par:+h.par,yds:+h.yds||0,hcp:num(h.hcp)})),card={};
+   holes.forEach((h,i)=>{const sc=p.scores[i];if(!(sc>0))return;const q={score:sc};
+     if(p.putts[i]!=null)q.putts=p.putts[i];if(p.pen[i]!=null)q.pen=p.pen[i];if(h.par>=4&&p.fw[i])q.fw=p.fw[i];if(p.gr[i])q.gr=p.gr[i];if(p.fp[i]>0&&p.putts[i])q.fp=p.fp[i];if(p.gr[i]&&p.gr[i]!=='hit'&&p.ud[i]!=null)q.ud=p.ud[i];card[i+1]={q}});
+   const r={id:uid(),courseId:c.id,courseName:c.name,tees:c.tees||'',rating:num(c.rating),slope:num(c.slope),date:d.date||today(),holes,card,created:Date.now(),source:'scorecard'};
+   saveRound(r);S.imp=null;location.hash='#play';act.open(r.id)}};
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.imp){const f=t.files;if(f&&f.length)readCard(f,t.dataset.imp);t.value='';return}
+  if(!S.imp||!S.imp.data)return;const I=S.imp,d=I.data;
+  if(t.dataset.is){I[t.dataset.is]=t.dataset.is==='cid'?t.value:+t.value;I.err='';render()}
+  if(t.dataset.it){const[k,ti]=t.dataset.it.split(':'),T=d.tees[+ti];T[k]=k==='on'?t.checked:k==='name'?t.value.slice(0,30):num(t.value);render()}
+  if(t.tagName==='SELECT'&&t.dataset.ik){const p=d.players[I.pi],k=t.dataset.ik;p[k][+t.dataset.ii]=k==='ud'?tri(t.value):(t.value||null);render()}});
+document.addEventListener('input',e=>{const t=e.target;if(!S.imp||!S.imp.data)return;const I=S.imp,d=I.data;
+  if(t.dataset.ic){d[t.dataset.ic]=t.value}
+  if(t.dataset.ik&&t.tagName==='INPUT'){const k=t.dataset.ik,i=+t.dataset.ii,v=num(t.value);
+    if(k==='par')d.par[i]=v;else if(k==='hcp')d.hcp[i]=v;else if(k[0]==='y')d.tees[+k.slice(1)].yards[i]=v;else d.players[I.pi][k][i]=v;I.err=''}});
+document.addEventListener('focusout',e=>{if(S.imp&&S.imp.data&&e.target.classList&&e.target.classList.contains('ci')&&e.target.tagName==='INPUT')setTimeout(()=>{const a=document.activeElement;if(!a||!a.classList.contains('ci'))render()},0)});
+
+/* ---- settings (standalone app) ---- */
+function vSettings(){const G=window.GT,c=G.settings(),st=S.set||(S.set={url:c.url||'',key:c.key||'',name:c.name||'',msg:'',test:''});
+  const last=G.lastBackup(),n=G.counts();
+  return`<section class="panel"><h2>Settings</h2>
+   <div class="row" style="margin-top:12px;align-items:flex-end"><label class="f">Your name<input id="set-name" data-f="set.name" value="${esc(st.name)}" placeholder="First name" style="width:200px"></label><button class="btn" data-a="saveName">Save</button></div>
+   <p class="small muted">Used to find your row when a scorecard has several players.</p></section>
+  <section class="panel sec"><h3>Photo reading</h3>
+   <p class="small">Scorecard photos are read by Claude through your own small server, which keeps the API key private. The setup guide is in the project's README on GitHub.</p>
+   <div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 280px">Server address<input id="set-url" data-f="set.url" value="${esc(st.url)}" placeholder="https://golf-reader.yourname.workers.dev" inputmode="url"></label>
+   <label class="f">Access code<input id="set-key" data-f="set.key" value="${esc(st.key)}" type="password" placeholder="The APP_KEY you chose" style="width:200px"></label></div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" data-a="savePhoto">Save</button><button class="btn" data-a="testPhoto">Test connection</button><span class="small" id="set-test">${esc(st.test)}</span></div></section>
+  <section class="panel sec"><h3>Backup</h3>
+   <p class="small">Your rounds are stored on this phone only: ${n.rounds} round${n.rounds===1?'':'s'}, ${n.courses} course${n.courses===1?'':'s'}. Download a backup now and then, and keep it in Files, iCloud or Google Drive. Restoring on a new phone brings everything back.</p>
+   <p class="small muted">${last?'Last backup: '+esc(last):'No backup yet.'} ${G.persisted()===true?'· This browser has agreed to keep the data.':G.persisted()===false?'· This browser may clear the data if storage runs low, so keep backups.':''}</p>
+   <div class="row"><button class="btn pri" data-a="backup">Download backup</button><label class="btn">Restore from a backup<input type="file" accept="application/json,.json" hidden data-restore="1"></label></div>
+   <div class="err">${esc(st.msg)}</div></section>
+  <section class="panel sec"><h3>Install on your phone</h3>
+   <p class="small"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.<br><b>Android:</b> open it in Chrome, tap the ⋮ menu, then <b>Install app</b> or <b>Add to Home screen</b>.<br>It then opens full screen and works without signal.</p></section>
+  <section class="sec"><button class="btn ghost" data-a="askWipe">Delete all data on this phone</button></section>`}
+const setAct={
+ saveName:()=>{window.GT.saveSettings({name:S.set.name.trim().slice(0,40)});S.me=S.set.name.trim();note('Name saved.');render()},
+ savePhoto:()=>{const u=S.set.url.trim();if(u&&!/^https:\/\//.test(u)){S.set.msg='';S.set.test='The server address must start with https://';return render()}
+   window.GT.saveSettings({url:u.replace(/\/+$/,''),key:S.set.key.trim()});S.set.test='Saved.';render()},
+ testPhoto:async()=>{act.savePhoto();if(!window.GT.settings().url)return;S.set.test='Testing…';render();S.set.test=await window.GT.test();render()},
+ backup:()=>{window.GT.download();render()},
+ askWipe:()=>{S.dlg={text:'Delete every round, course and setting on this phone? Download a backup first if you might want them back.',yes:'Delete everything',go:()=>{window.GT.wipe();location.reload()}};render()}};
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.restore)return;const f=t.files&&t.files[0];t.value='';if(!f)return;
+  try{const n=await window.GT.restore(await f.text());S.dlg={text:`Replace what's on this phone with the backup (${n.rounds} rounds, ${n.courses} courses)?`,yes:'Restore',go:()=>{window.GT.applyRestore();location.reload()}}}
+  catch(err){S.set.msg='That file isn’t a Golf Tracker backup.'}render()});
+/* ---- render ---- */
+function render(){
+  const a=document.activeElement,aid=a&&a.id,sel=a&&a.selectionStart!=null&&a.type!=='number'?[a.selectionStart,a.selectionEnd]:null;
+  const hs=$('#holestrip'),sx=hs?hs.scrollLeft:0;
+  if(S.view==='team'&&!S.coach)S.view='play';
+  $('#teamtab').hidden=!S.coach;
+  $('#who').textContent=S.uid?(S.coach?'Coach':S.me?S.me:''):'';
+  document.querySelectorAll('nav.tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===S.view));
+  $('#view').innerHTML=(S.demo?'<div class="demo"><span><b>Sample data.</b> 12 made-up rounds so you can look around. Nothing is saved and your own rounds are untouched.</span><button class="btn sm" data-a="demoOff">Exit sample</button></div>':'')+(S.imp?vImport():S.view==='stats'?vStats():S.view==='team'?vTeam():S.view==='courses'?vCourses():S.view==='settings'?vSettings():vPlay());
+  const d=S.dlg;$('#dlg').innerHTML=d?`<div class="dlgwrap"><div class="dlg" role="dialog" aria-modal="true"><p style="margin-top:0">${esc(d.text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="dlgNo">Cancel</button><button class="btn pri" data-a="dlgYes">${esc(d.yes)}</button></div></div></div>`:'';
+  if(aid){const e=document.getElementById(aid);if(e){e.focus({preventScroll:true});if(sel)try{e.setSelectionRange(...sel)}catch(_){}}}
+  const nh=$('#holestrip');if(nh){nh.scrollLeft=sx;const on=nh.querySelector('.on');if(on&&(on.offsetLeft<nh.scrollLeft||on.offsetLeft+on.offsetWidth>nh.scrollLeft+nh.clientWidth))nh.scrollLeft=on.offsetLeft-nh.clientWidth/2+26}
+  observe();}
+const ro=new ResizeObserver(()=>{drawHole();drawTrend();drawHc()});
+function observe(){ro.disconnect();['#holefig','#trend','#hctrend'].forEach(s=>{const e=$(s);if(e)ro.observe(e)})}
+function drawHole(){const f=$('#holefig');if(!f)return;const s=f.querySelector('svg'),W=f.clientWidth,Hh=f.clientHeight,x=curHole();if(!x||!W)return;
+  const sh=(x.h&&x.h.shots)||[],L=Math.max(+x.H.yds||0,...sh.map(yd),50),p=34,mid=Hh/2+6;
+  const X=d=>p+(1-Math.min(d,L)/L)*(W-2*p-10);
+  const oy=s=>s.lie==='rough'?-20:s.lie==='sand'?20:s.lie==='recovery'?-34:0;
+  let o=`<rect x="${X(L)}" y="${mid-16}" width="${X(0)-X(L)}" height="32" rx="16" fill="var(--turf2)"/>
+  <ellipse cx="${X(0)}" cy="${mid}" rx="30" ry="24" fill="var(--rough)" opacity=".75"/>
+  <line x1="${X(0)}" y1="${mid}" x2="${X(0)}" y2="${mid-44}" stroke="var(--ink)" stroke-width="2"/><path d="M${X(0)} ${mid-44} l18 6 l-18 6z" fill="var(--flag)"/><circle cx="${X(0)}" cy="${mid}" r="3.5" fill="var(--ink)"/>
+  <rect x="${X(L)-8}" y="${mid-8}" width="16" height="16" rx="3" fill="var(--mut)" opacity=".5"/>
+  <text x="${X(L)}" y="${Hh-10}" text-anchor="middle" font-size="12" fill="var(--mut)">Tee</text><text x="${X(0)}" y="${Hh-10}" text-anchor="middle" font-size="12" fill="var(--mut)">${x.H.yds?'Pin':''}</text>`;
+  const pts=sh.map(s=>[X(yd(s)),mid+oy(s),s]);
+  if(x.res&&x.res.done)pts.push([X(0),mid,null]);
+  for(let i=1;i<pts.length;i++)o+=`<line x1="${pts[i-1][0]}" y1="${pts[i-1][1]}" x2="${pts[i][0]}" y2="${pts[i][1]}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="${pts[i-1][2]&&pts[i-1][2].lie==='green'?'3 3':'0'}" opacity=".6"/>`;
+  let lastX=-99;pts.forEach(([px,py,s],i)=>{if(!s)return;o+=`<circle cx="${px}" cy="${py}" r="8" fill="${LIEC[s.lie]}" stroke="var(--bg)" stroke-width="2"/>`;
+    if(s.lie!=='green'&&px-lastX>22){o+=`<text x="${px}" y="${py-13}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${i+1}</text>`;lastX=px}});
+  s.innerHTML=o}
+function drawTrend(){const f=$('#trend');if(!f)return;const s=f.querySelector('svg'),W=f.clientWidth,H=f.clientHeight;const t=agg(S.sp).trend;
+  if(!W)return;if(t.length<1){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">Finish a round to start the line</text>`;return}
+  const v=t.map(x=>x.toPar),lo=Math.min(0,...v)-2,hi=Math.max(...v)+2,pl=36,pr=12,pt=12,pb=26;
+  const X=i=>t.length===1?(W+pl-pr)/2:pl+i*(W-pl-pr)/(t.length-1),Y=y=>pt+(hi-y)*(H-pt-pb)/(hi-lo);
+  const step=Math.max(1,Math.ceil((hi-lo)/5));let o='';
+  for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(y)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${tp(y)}</text>`;
+  o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--g2)" stroke-width="1.5"/>`;
+  o+=`<polyline fill="none" stroke="var(--g2)" stroke-width="2.5" points="${t.map((x,i)=>X(i)+','+Y(x.toPar)).join(' ')}"/>`;
+  t.forEach((x,i)=>{o+=`<circle cx="${X(i)}" cy="${Y(x.toPar)}" r="5" fill="var(--flag)" stroke="var(--g)" stroke-width="2"><title>${esc(x.date)}: ${x.tot} (${tp(x.toPar)})</title></circle>`});
+  const lab=W<520?[0,t.length-1]:t.map((_,i)=>i);[...new Set(lab)].forEach(i=>{o+=`<text x="${X(i)}" y="${H-6}" text-anchor="${t.length>1&&i===0?'start':t.length>1&&i===t.length-1?'end':'middle'}" font-size="12" fill="var(--mut)">${esc((t[i].date||'').slice(5))}</text>`});
+  s.innerHTML=o}
+
+/* ---- events ---- */
+const stdHoles=()=>[4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5].map((par,i)=>({par,yds:[390,410,165,520,375,400,180,360,540,405,385,155,510,395,420,175,370,530][i]}));
+const act={
+ lie:v=>{S.form.lie=v;if(v==='green'&&!S.form.club)S.form.club='Putter';if(v!=='green'&&S.form.club==='Putter')S.form.club=null;S.err='';render();const d=$('#dist');if(d&&!S.form.d)d.focus()},
+ club:v=>{S.form.club=S.form.club===v?null:v;render()},
+ pen:()=>{S.form.pen=S.form.pen?0:1},
+ save:()=>addShot(false),holed:()=>addShot(true),
+ lastIn:()=>{editHole(c=>{c[S.hole].holed=true});advance();render()},
+ delShot:v=>{editHole(c=>{const h=c[S.hole];h.shots.splice(+v,1);h.holed=false});resetForm();render()},
+ reopen:()=>{editHole(c=>{const h=c[S.hole];if(h.q)delete c[S.hole];else h.holed=false});resetForm();render()},
+ quickOn:()=>{const x=curHole();S.quick=qDefault(x.H);render()},quickOff:()=>{S.quick=null;render()},
+ qstep:v=>{const[k,d]=v.split(':');S.quick[k]=Math.max(k==='score'?1:0,S.quick[k]+ +d);S.err='';render()},
+ qset:v=>{const[k,x]=v.split(':'),q=S.quick;
+   if(k==='putts'){const n=+x;q.putts=q.putts===n?null:n;if(q.putts!=null&&q.score<q.putts+1)q.score=q.putts+1}
+   else if(k==='sand')q.sand=!q.sand;
+   else if(k==='ud')q.ud=q.ud===(x==='y')?null:x==='y';
+   else{q[k]=q[k]===x?null:x;if(k==='gr'&&(!q.gr||q.gr==='hit')){q.ud=null;q.sand=false}}
+   S.err='';render();if(k==='putts'&&q.putts){const f=$('#qfp');if(f&&!q.fp)f.focus()}},
+ saveQuick:()=>{const s=S.quick,x=curHole();
+   if(s.putts!=null&&s.score<=s.putts&&!(s.putts===0)){S.err='Your score has to be more than your putts.';return render()}
+   const q={score:s.score,pen:s.pen};if(s.putts!=null)q.putts=s.putts;const fp=num(s.fp);if(fp>0&&s.putts)q.fp=Math.round(fp);
+   if(x.H.par>=4&&s.fw)q.fw=s.fw;if(s.gr)q.gr=s.gr;if(s.gr&&s.gr!=='hit'&&s.ud!=null){q.ud=s.ud;if(s.sand)q.sand=true}
+   editHole(c=>{c[S.hole]={q}});advance();render()},
+ editQuick:()=>{const x=curHole(),q=x.h.q;S.quick={score:+q.score,putts:num(q.putts),fp:q.fp??'',fw:fwOf(q.fw,q.fir),gr:grOf(q.gr,q.gir),ud:tri(q.ud),sand:!!q.sand,pen:num(q.pen)||0};render()},
+ hmiss:v=>{const[k,d]=v.split(':');editHole(c=>{const h=c[S.hole];if(h[k]===d)delete h[k];else h[k]=d});render()},
+ nrmode:v=>{S.nr.mode=v;render()},
+ demoOn,demoOff,
+ saveGhin:()=>{const f=S.gh,a=f.aid,idx=parseHc(f.index);
+   if(idx==null||idx< -10||idx>54){f.err='Enter the index as shown in GHIN, for example 12.4, or +1.2 for a plus handicap.';return render()}
+   if(f.num&&!/^\d{3,12}$/.test(String(f.num).trim())){f.err='The GHIN number should be digits only.';return render()}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||'')){f.err='Pick the date the index is from.';return render()}
+   const doc={...(S.adocs[a]||{joined:Date.now()})},old=ghinOf(a),hist=((old&&old.history)||(old?[{date:old.date,index:old.index}]:[])).filter(x=>x.date!==f.date);
+   hist.push({date:f.date,index:idx});hist.sort((x,y)=>x.date.localeCompare(y.date));
+   doc.ghin={num:String(f.num||'').trim(),index:idx,date:hist[hist.length-1].date===f.date?f.date:old.date,history:hist.slice(-60)};
+   if(hist[hist.length-1].date!==f.date)doc.ghin.index=old.index;
+   S.adocs[a]=doc;put('athletes/'+a,doc);S.gh=null;note('Official index saved.');render()},
+ hole:v=>{S.hole=+v;resetForm();render()},
+ open:v=>{S.rid=v;const r=curRound();const first=r.holes.findIndex((h,i)=>!(hole((r.card||{})[i+1],h.par)||{}).done);S.hole=first<0?1:first+1;
+   try{localStorage.setItem('gt.rid',v)}catch(e){}resetForm();render();scrollTo({top:0})},
+ close:()=>{S.rid=null;try{localStorage.removeItem('gt.rid')}catch(e){}render()},
+ startRound:()=>{const c=S.courses.find(x=>x.id===S.nr.cid);if(!c)return;
+   const r={id:uid(),courseId:c.id,courseName:c.name,tees:c.tees||'',rating:num(c.rating),slope:num(c.slope),date:S.nr.date||today(),mode:S.nr.mode==='shots'?'shots':'quick',holes:c.holes.map(h=>({par:+h.par,yds:+h.yds||0,hcp:num(h.hcp)})),card:{},created:Date.now()};
+   saveRound(r);act.open(r.id)},
+ quickCourse:()=>{saveCourse({id:uid(),name:'Standard par 72',tees:'',holes:stdHoles(),created:Date.now()});render()},
+ newCourse:()=>{S.ec={isNew:true,id:uid(),name:'',tees:'',holes:stdHoles().map(h=>({par:h.par,yds:''}))};S.err='';render()},
+ editCourse:v=>{S.ec=JSON.parse(JSON.stringify(S.courses.find(x=>x.id===v)));S.err='';render()},
+ cancelCourse:()=>{S.ec=null;render()},
+ saveCourse:()=>{const c=S.ec;if(!c.name.trim()){S.err='Give the course a name.';return render()}
+   saveCourse({...c,isNew:undefined,name:c.name.trim().slice(0,60),tees:(c.tees||'').trim().slice(0,30),rating:num(c.rating),slope:num(c.slope),holes:c.holes.map(h=>({par:+h.par,yds:+h.yds||0,hcp:num(h.hcp)})),created:c.created||Date.now()});S.ec=null;render()},
+ sp:v=>{S.sp=v;location.hash='#stats'},
+ askDelRound:v=>{S.dlg={text:'Delete this round and every shot in it? This can’t be undone.',yes:'Delete round',go:()=>{S.rounds[S.uid]=roundsOf(S.uid).filter(r=>r.id!==v);put(rpath(S.uid,v),null);if(S.rid===v)act.close()}};render()},
+ askDelCourse:v=>{S.dlg={text:'Delete this course? Rounds already played there are kept.',yes:'Delete course',go:()=>{S.courses=S.courses.filter(c=>c.id!==v);put('courses/'+v,null)}};render()},
+ askDelAthlete:v=>{S.dlg={text:`Remove ${nameOf(v)} and their rounds?`,yes:'Remove',go:()=>{roundsOf(v).forEach(r=>put(rpath(v,r.id),null));S.rounds[v]=[];S.athletes=S.athletes.filter(a=>a!==v);delete S.adocs[v];put('athletes/'+v,null)}};render()},
+ dlgNo:()=>{S.dlg=null;render()},dlgYes:()=>{const g=S.dlg.go;S.dlg=null;g();render()}};
+Object.assign(act,impAct,setAct);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=act[b.dataset.a];if(a)a(b.dataset.v)});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.f){const[o,k]=t.dataset.f.split('.');
+    if(t.dataset.f==='ec.n'){const n=+t.value,h=S.ec.holes;S.ec.holes=n<h.length?h.slice(0,n):h.concat(stdHoles().slice(h.length,n).map(x=>({par:x.par,yds:''})));return render()}
+    if(k)S[o][k]=t.value;else S[o]=o==='sn'?+t.value:t.value;
+    if(t.tagName==='SELECT')render();if(S.err&&o==='form'){S.err='';const er=$('.err');if(er)er.textContent=''}}
+  if(t.dataset.hp!=null)S.ec.holes[+t.dataset.hp].par=+t.value;
+  if(t.dataset.hy!=null)S.ec.holes[+t.dataset.hy].yds=t.value;
+  if(t.dataset.hp!=null||t.dataset.hy!=null){const e2=$('#ectot');if(e2)e2.textContent=`Par ${sum(S.ec.holes,h=>h.par)} · ${sum(S.ec.holes,h=>+h.yds)} yds`}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='dist'){e.preventDefault();addShot(false)}});
+function route(){const h=location.hash.slice(1);S.view=['stats','courses','team','settings'].includes(h)?h:'play';render()}
+addEventListener('hashchange',route);route();
+
+/* ---- data ---- */
+const subs=new Set();
+function subRounds(a){if(subs.has(a)||!db)return;if(subs.size>=60){note('Showing the first 60 players. Contact the tracker owner to raise this.');return}
+  subs.add(a);db.collection(`athletes/${a}/rounds`).onSnapshot(snap=>{S.rounds[a]=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{})}
+async function names(){if(!user)return;const ids=S.athletes.filter(a=>!(S.adocs[a]&&S.adocs[a].sample));if(!ids.length)return;
+  const ps=await user.profiles(ids);ids.forEach(a=>{if(ps[a])S.names[a]=ps[a].name});render()}
+(async()=>{
+  for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
+  if(!(window.claude&&window.claude.use)){note('Open this tracker in claude.ai and sign in to save rounds.');return}
+  db=await window.claude.use('db');user=await window.claude.use('user');
+  if(!db||!user){note('Sign in to claude.ai to save rounds.');return}
+  window.claude.use('sample').then(async s=>{if(!s)return;const L=await s.limits().catch(()=>null);if(L&&L.images){sample=s;imgMax=L.images.maxCount||1;S.img=true;render()}});
+  const me=await user.me();S.uid=me.id;S.me=me.name||'';S.owner=await user.canEdit();S.coach=TEAM&&S.owner;S.sp=S.uid;
+  if(!S.uid){note('Your account has no identity on this tracker, so rounds can’t be saved. Ask the tracker’s owner to share it with you directly.');S.ro=true;render();return}
+  const timer=setTimeout(()=>note('Your rounds can’t be reached yet. Check your connection.'),10000);
+  let got=0;const loaded=()=>{if(++got===2){clearTimeout(timer);note('')}};
+  db.collection('courses').onSnapshot(snap=>{S.courses=snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(x.name||'').localeCompare(y.name||''));if(S.demo)S.courses.unshift(demoData().course);if(!snap.metadata.fromCache)loaded();render()},()=>{clearTimeout(timer);note('Courses couldn’t be loaded. Reload to try again.')});
+  subRounds(S.uid);
+  db.collection('athletes').onSnapshot(snap=>{S.adocs={};S.athletes=snap.docs.map(d=>{S.adocs[d.id]=d.data();return d.id});
+    S.athletes.forEach(subRounds);if(!snap.metadata.fromCache)loaded();names();render()},()=>{});
+  try{const g=await db.doc('athletes/'+S.uid).get();if(!g.exists)await db.doc('athletes/'+S.uid).set({joined:Date.now()})}
+  catch(e){if(e&&e.code==='invalid_argument'){S.ro=true;note('Your access lets you view but not save rounds. Ask the tracker’s owner to share it with you as a Contributor.');render()}}
+  render();
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
+</body></html>
